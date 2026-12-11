@@ -1,0 +1,52 @@
+name: ci
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.12", "3.11"]
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python-version }}
+      - run: pip install openpyxl
+      - name: Compile
+        run: python -m py_compile app/*.py tracker/*.py
+      - name: Unit tests
+        run: python -m unittest discover -s tests
+      - name: Leak check
+        env:
+          LEAK_PATTERNS: ${{ secrets.LEAK_PATTERNS }}
+        run: bash tools/leak_check.sh
+      - name: gitleaks
+        uses: gitleaks/gitleaks-action@v3
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build image
+        run: docker build -f deploy/Dockerfile -t jobs-hq:ci .
+      - name: Smoke test
+        run: |
+          docker run -d --name hq -e HOST=0.0.0.0 -p 127.0.0.1:8765:8765 jobs-hq:ci
+          for i in $(seq 1 30); do
+            code=$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8765/api/config || true)
+            [ "$code" = "200" ] && echo "up after ${i}s" && exit 0
+            sleep 1
+          done
+          docker logs hq
+          exit 1

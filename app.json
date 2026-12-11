@@ -1,0 +1,25 @@
+{
+  "name": "Jobs HQ",
+  "short_name": "HQ",
+  "tagline": "Your job search, run like a project.",
+  "author": "Robin D",
+  "author_url": "docs/about-the-author.md",
+  "repo_url": "https://github.com/d-robin/jobs-hq",
+  "version": "0.2.0-dev",
+  "tour_version": 3,
+  "features": {
+    "ats_scan": {"default": true},
+    "imap_sweep": {"default": false},
+    "linkedin_fetch": {
+      "default": false,
+      "consent_version": 1,
+      "consent": "This fetches postings from a LinkedIn endpoint that LinkedIn's robots.txt and User Agreement do not permit automated access to. LinkedIn may restrict your account or IP; you alone are responsible for enabling this."
+    },
+    "autofill": {
+      "default": false,
+      "consent_version": 1,
+      "consent": "Auto-fill uses the Claude browser extension (Chrome/Edge) to type your saved answers into application forms; it never accepts terms or clicks Submit. Some sites prohibit automated entry, and you are responsible for reviewing every field and for any consequence to your accounts."
+    },
+    "ai_agents": {"default": false}
+  }
+}

@@ -1,0 +1,272 @@
+{
+ "name": "Alex Rivera",
+ "email": "alex@example.com",
+ "phone": "555-0100",
+ "location": "Springfield",
+ "linkedin": "https://www.linkedin.com/in/alex-rivera-example",
+ "resume_variants": [
+  {
+   "name": "Backend",
+   "pdf": "Alex_Rivera_Resume_Backend.pdf",
+   "for": "Backend / platform engineering roles"
+  },
+  {
+   "name": "Full-Stack",
+   "pdf": "Alex_Rivera_Resume_Full_Stack.pdf",
+   "for": "Full-stack and product engineering roles"
+  },
+  {
+   "name": "Leadership",
+   "pdf": "Alex_Rivera_Resume_Leadership.pdf",
+   "for": "Engineering manager / tech lead roles"
+  }
+ ],
+ "skills": [
+  [
+   "Python",
+   "python"
+  ],
+  [
+   "JavaScript",
+   "javascript|\\bjs\\b|node\\.?js"
+  ],
+  [
+   "TypeScript",
+   "typescript"
+  ],
+  [
+   "React",
+   "\\breact\\b"
+  ],
+  [
+   "Go",
+   "\\bgolang\\b|\\bgo\\b (developer|engineer|services)"
+  ],
+  [
+   "Java",
+   "\\bjava\\b"
+  ],
+  [
+   "SQL",
+   "\\bsql\\b"
+  ],
+  [
+   "PostgreSQL",
+   "postgres"
+  ],
+  [
+   "REST APIs",
+   "\\brest\\b|restful|\\bapis?\\b"
+  ],
+  [
+   "GraphQL",
+   "graphql"
+  ],
+  [
+   "AWS",
+   "\\baws\\b|amazon web services"
+  ],
+  [
+   "Docker",
+   "docker|container"
+  ],
+  [
+   "Kubernetes",
+   "kubernetes|\\bk8s\\b"
+  ],
+  [
+   "CI/CD",
+   "ci/cd|github actions|jenkins|continuous (integration|delivery|deployment)"
+  ],
+  [
+   "Git",
+   "\\bgit\\b|github|gitlab"
+  ],
+  [
+   "Linux",
+   "linux|unix|bash"
+  ],
+  [
+   "Distributed Systems",
+   "distributed system|scalab|high[- ]availability"
+  ],
+  [
+   "Microservices",
+   "microservice|service[- ]oriented"
+  ],
+  [
+   "Observability",
+   "observability|monitoring|telemetry|\\bslo\\b"
+  ],
+  [
+   "Testing",
+   "unit test|integration test|test[- ]driven|\\btdd\\b|automated testing"
+  ],
+  [
+   "Data Pipelines",
+   "data pipeline|\\betl\\b|\\belt\\b|airflow|kafka"
+  ],
+  [
+   "Machine Learning",
+   "machine learning|\\bml\\b|\\bllms?\\b|generative ai"
+  ],
+  [
+   "Technical Leadership",
+   "tech(nical)? lead|mentor|code review|architecture"
+  ],
+  [
+   "Team Management",
+   "engineering manage|people manage|hiring|managing (a )?team"
+  ],
+  [
+   "Agile",
+   "agile|scrum|kanban"
+  ],
+  [
+   "Stakeholder Communication",
+   "stakeholder|cross[- ]functional|product partner"
+  ]
+ ],
+ "core_skills": {
+  "Backend": [
+   "Python",
+   "Go",
+   "PostgreSQL",
+   "REST APIs",
+   "Distributed Systems",
+   "Microservices",
+   "AWS",
+   "Docker",
+   "Observability",
+   "CI/CD"
+  ],
+  "Full-Stack": [
+   "JavaScript",
+   "TypeScript",
+   "React",
+   "Python",
+   "REST APIs",
+   "SQL",
+   "Testing",
+   "Git",
+   "Agile"
+  ],
+  "Leadership": [
+   "Team Management",
+   "Technical Leadership",
+   "Stakeholder Communication",
+   "Agile",
+   "Distributed Systems",
+   "AWS"
+  ]
+ },
+ "variant_rules": [
+  [
+   "engineering manager|head of eng|director|\\bvp\\b|team lead|tech lead",
+   "Leadership"
+  ],
+  [
+   "front.?end|full.?stack|react|web developer",
+   "Full-Stack"
+  ],
+  [
+   "backend|back-end|platform|infrastructure|distributed|data engineer|\\bsre\\b|software engineer|developer",
+   "Backend"
+  ]
+ ],
+ "scanner": {
+  "days": 3,
+  "levels": [
+   "senior",
+   "staff",
+   "principal",
+   "lead",
+   "engineering manager",
+   "head of",
+   "director"
+  ],
+  "functions": [
+   "engineer\\w*",
+   "developer",
+   "software",
+   "platform",
+   "infrastructure",
+   "backend",
+   "full[- ]?stack"
+  ],
+  "exclude": [
+   "intern\\w*",
+   "sales",
+   "recruit\\w*",
+   "marketing",
+   "designer",
+   "legal",
+   "finance",
+   "support",
+   "new grad",
+   "apprentice",
+   "security clearance"
+  ],
+  "locations": [
+   "springfield"
+  ],
+  "lanes": [
+   {
+    "name": "lead",
+    "title": "engineering manager|head of|director|tech(nical)? lead",
+    "score": 2,
+    "bonus": "platform|infrastructure",
+    "max": 0
+   },
+   {
+    "name": "ic",
+    "title": "(staff|principal|senior).*(engineer|developer)",
+    "remote_only": true,
+    "score": 1,
+    "max": 5
+   }
+  ],
+  "watchlist": [
+   {
+    "ats": "greenhouse",
+    "slug": "stripe",
+    "company": "Stripe"
+   },
+   {
+    "ats": "lever",
+    "slug": "spotify",
+    "company": "Spotify"
+   },
+   {
+    "ats": "ashby",
+    "slug": "ramp",
+    "company": "Ramp"
+   }
+  ],
+  "workday_queries": [],
+  "builtin_site": "",
+  "builtin_pages": []
+ },
+ "sweep_noise": [
+  "bank|credit card|statement|payment (due|received)|invoice|receipt",
+  "newsletter|unsubscribe|digest|weekly roundup",
+  "job alert|jobs for you|job recommendations|jobs you may be interested|similar jobs",
+  "reset your password|verify your|verification code|sign-in code|security alert",
+  "order (confirmation|shipped)|your order|shipping|delivery",
+  "webinar|promo|% off|sale ends|special offer"
+ ],
+ "sweep_scam": [],
+ "facts": {
+  "Full name": "Alex Rivera",
+  "Email": "alex@example.com",
+  "Phone": "555-0100",
+  "City": "Springfield",
+  "Work authorization": "Authorized to work in the US, no sponsorship needed",
+  "Years of experience": "8",
+  "Current title": "Senior Software Engineer",
+  "Notice period": "2 weeks",
+  "Salary expectation": "Open, depends on the total package",
+  "Willing to relocate": "No, remote or hybrid near Springfield",
+  "Skills": "Python, Go, TypeScript, PostgreSQL, AWS, Docker"
+ }
+}

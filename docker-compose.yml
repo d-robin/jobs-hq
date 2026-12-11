@@ -1,0 +1,16 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: deploy/Dockerfile
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      - TZ=${TZ:-UTC}
+    user: "${UID:-1000}:${GID:-1000}"   # data/ files stay owned by you, not root
+    ports:
+      - "127.0.0.1:${HQ_PORT:-8765}:8765"   # local only: there is no login, never expose this port
+    volumes:
+      - ./data:/srv/data
