@@ -135,4 +135,4 @@ Issues and pull requests are welcome, especially from people in the middle of a 
 
 MIT. See [LICENSE](LICENSE).
 
-<sub>Made by Robin D · <a href="docs/about-the-author.md">about the author</a></sub>
+<sub>Made by Robin D · <a href="docs/about-the-author.md">about the author</a> · <a href="https://github.com/sponsors/d-robin">sponsor this project</a></sub>
