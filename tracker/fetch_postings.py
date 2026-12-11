@@ -11,6 +11,7 @@ import html, json, os, re, sys, time, urllib.parse, urllib.request
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(os.path.dirname(HERE), "app"))
 import config  # noqa: E402
+import postings  # noqa: E402  (checks and cleans the text; see docs/dev/INTEGRITY.md)
 
 OUT = os.path.join(config.DATA_DIR, "postings")
 UA = config.user_agent()
@@ -36,8 +37,13 @@ def cache(job_id):
     """Fetch and store one posting; returns the dict."""
     os.makedirs(OUT, exist_ok=True)
     d = fetch(job_id)
-    json.dump(d, open(os.path.join(OUT, job_id + ".json"), "w", encoding="utf-8"), indent=1, ensure_ascii=False)
+    postings.write_atomic(os.path.join(OUT, job_id + ".json"), d)
     return d
+
+
+def raw_grab(pat, s):
+    m = re.search(pat, s, re.S)
+    return m.group(1) if m else ""
 
 
 def fetch(job_id):
@@ -59,7 +65,7 @@ def fetch(job_id):
         "salary": grab(r'compensation__salary[^>]*>(.*?)</div>', s) or grab(r'salary compensation__salary[^>]*>(.*?)</', s),
         "closed": bool(re.search(r"No longer accepting applications", s)),
         "criteria": criteria,
-        "description": grab(r'show-more-less-html__markup[^>]*>(.*?)</div>', s),
+        "description": "",
         "fetched": time.strftime("%Y-%m-%d %H:%M"),
     }
     m = re.search(r'id="applyUrl"[^>]*><!--"(.*?)"-->', s)
@@ -69,7 +75,9 @@ def fetch(job_id):
         u = urllib.parse.unquote(q.group(1)) if q else u
         if re.match(r"^https?://", u, re.I):  # never keep a non-web link from a fetched page
             d["apply_url"] = u
-    return d
+    # The raw description markup goes through the integrity check BEFORE tags are stripped, so text a person could not
+    # see on the page is removed and reported. Only the cleaned text and the verdict are stored.
+    return postings.clean_record(d, raw_html=raw_grab(r'show-more-less-html__markup[^>]*>(.*?)</div>', s))
 
 
 if __name__ == "__main__":
@@ -84,7 +92,7 @@ if __name__ == "__main__":
     for i in ids:
         try:
             d = fetch(i)
-            json.dump(d, open(os.path.join(OUT, i + ".json"), "w", encoding="utf-8"), indent=1, ensure_ascii=False)
+            postings.write_atomic(os.path.join(OUT, i + ".json"), d)
             print(f"{i}\t{d['company']}\t{d['title']}\t{d['location']}\t{d['salary']}\t{'CLOSED' if d['closed'] else ''}\tdesc={len(d['description'])}")
         except Exception as e:
             print(f"{i}\tERROR {e}")

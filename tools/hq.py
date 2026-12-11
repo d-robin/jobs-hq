@@ -30,7 +30,9 @@ Standard library only. Talks to HQ_URL (default http://127.0.0.1:8765).
 
 Day to day:
   python3 tools/hq.py jobs [--status S] [--unscored]   list jobs (id, company, role, status, fit, match)
-  python3 tools/hq.py job ID                 one job in full, with its cached posting text
+  python3 tools/hq.py job ID                 one job in full: the posting check first, then the cached posting text (left out when withheld)
+  python3 tools/hq.py check FILE|- [--html] [--show-samples]   check pasted text or markup; exit 0 ok/info, 2 warn, 3 danger/error
+  python3 tools/hq.py recheck [--all]        check postings, jobs and pastes that have no verdict yet (--all: every one again)
   python3 tools/hq.py update ID FILE|-       change fields on a job from JSON, e.g. {"fit":"Strong","match":80}
   python3 tools/hq.py inbox                  roles the user pasted in by hand that still need curating
   python3 tools/hq.py sweep [--no-wait]      run the read-only mail sweep (needs the mail feature on)
@@ -283,12 +285,37 @@ def main(a):
         out([{k: a.get(k) for k in ("id", "company", "role", "status", "fit", "match", "variant", "interview_at")} for a in apps])
     elif c == "job":
         a = call("GET", f"/api/applications/{int(args[0])}")
-        if a.get("posting_key"):
+        key = a.get("posting_key") or a.get("posting_id")
+        first = {}
+        if key:
             try:
-                a["posting"] = call("GET", f"/api/posting/{urllib.parse.quote(a['posting_key'])}")
+                p = call("GET", f"/api/posting/{urllib.parse.quote(str(key))}")   # no ?view=human: that is for the app, not for agents
             except Fail:
+                p = None
+            if p and p.get("withheld"):
+                first["posting_check"] = {"status": p["integrity"]["status"], "codes": sorted({s["code"] for s in p["integrity"]["signals"]}),
+                                          "withheld": p["withheld"] + ". Do not read or ask for the text; tell the user."}
+                a.pop("posting_digest", None)       # derived from the same text
                 a["posting"] = None
-        out(a)
+            else:
+                if p:
+                    first["posting_check"] = {"status": p["integrity"]["status"], "codes": sorted({s["code"] for s in p["integrity"]["signals"]})}
+                a["posting"] = p
+        out({**first, **a})
+    elif c == "check":
+        text = sys.stdin.read() if args[0] == "-" else open(args[0], encoding="utf-8").read()
+        v = call("POST", "/api/integrity/check", dict({"html": text} if flag("--html") else {"text": text}, samples=flag("--show-samples")))["integrity"]
+        counts = {}
+        for s in v["signals"]:
+            counts[s["code"]] = counts.get(s["code"], 0) + s.get("count", 1)
+        res = {"status": v["status"], "codes": sorted(counts), "counts": counts, "removed": v["removed"],
+               "truncated": v["input"]["truncated"], "rules_version": v["rules_version"]}
+        if flag("--show-samples"):      # samples are for the human; they are left out unless asked for
+            res["samples"] = [{"code": s["code"], "sample": s["sample"]} for s in v["signals"] if "sample" in s]
+        out(res)
+        sys.exit({"ok": 0, "info": 0, "warn": 2}.get(v["status"], 3))
+    elif c == "recheck":
+        out(call("POST", "/api/integrity/recheck", {"all": flag("--all")}, timeout=300))
     elif c == "update":
         fields = load(args[1])
         if not isinstance(fields, dict):

@@ -92,4 +92,13 @@ English only for now. If the text is clearly mostly another language, the verdic
 
 ## Rollout
 
-The module lands first, unused. Later steps wire it in: check-on-read and atomic writes for stored postings, field checks on write routes, withholding of `danger`, `error` and unchecked text until a person reviews it, a per-request wrapper token for kit prompts, a `check` subcommand for agents, and the UI chip and panel.
+Done so far: the module (`app/integrity.py`), and the server side (`app/postings.py`): check on read for stored postings with atomic rewrites, `PUT /api/posting/<key>`, field checks on application writes, a server-owned `integrity` summary on jobs and pastes, withholding of `danger`, `error` and unchecked postings from agents until the user reviews them (`POST .../review`, which needs an Origin header: a convention, not security), the kit prompt gate and per-request wrapper token (`prompts/prep-kit.v2.md`), and `hq.py check`, `recheck` and a verdict-first `job`.
+
+Still to come: untrusted-content rules in AGENTS.md and the recipes, and the UI chip and panel.
+
+Notes for contributors:
+
+- Prep kits cite `posting:<n>` (the n-th non-blank line). When a re-check of a stored posting makes a whole line vanish, the line is replaced by `[removed]` so later numbers stay the same.
+- A review is tied to the checked text's hash and the rules version. Changing either ends it.
+- Verdict samples are for the app. The API strips them for agents (except `hq.py check --show-samples`).
+- When rules change and a stored posting is re-checked, only its cleaned text can be scanned again. Signals about removed hidden text, comments and attributes are carried forward from the first check.

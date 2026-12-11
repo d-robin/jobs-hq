@@ -5,6 +5,7 @@ and `questions` the Prep reader already understands. Routes are dispatched from 
 Stdlib only. Nothing here makes a network call.
 """
 import datetime, hashlib
+import secrets
 import json
 import os
 import re
@@ -12,6 +13,7 @@ import urllib.parse
 
 import config
 import onboarding
+import postings
 
 SCHEMA_VERSION = 1
 TYPES = ("behavioral", "technical", "role", "company")
@@ -77,8 +79,8 @@ def posting_lines(srv, job):
     key = job.get("posting_key") or job.get("posting_id")
     if not key or not re.match(r"^[\w-]+$", str(key)):
         return []
-    d = onboarding.read_json(os.path.join(srv.POSTINGS, f"{key}.json"), {})
-    text = d.get("description") if isinstance(d, dict) else ""
+    d = postings.ensure(srv.POSTINGS, str(key)) or {}      # checked on read; the stored text is the cleaned text
+    text = d.get("description")
     return [l.strip() for l in str(text or "").replace("\r", "").split("\n") if l.strip()]
 
 
@@ -382,6 +384,10 @@ def get_prompt(srv, job):
     if tpl is None:
         return {"error": "prompt file prompts/prep-kit.v1.md is missing"}, 503
     c = career()
+    key = job.get("posting_key") or job.get("posting_id")
+    rec = postings.ensure(srv.POSTINGS, str(key)) if key else None
+    if rec is not None and postings.withheld(rec):
+        return {"error": postings.WITHHELD_MESSAGE, "integrity": postings.strip_samples(rec.get("integrity"))}, 409
     posting = posting_lines(srv, job)
     jobj = {"company": job.get("company", ""), "role": job.get("role", ""), "location": job.get("location", ""),
             "status": job.get("status", ""), "interview_at": job.get("interview_at", ""), "interview_with": job.get("interview_with", ""),
@@ -389,12 +395,32 @@ def get_prompt(srv, job):
                            for x in job.get("interviews") or [] if isinstance(x, dict)],
             "notes": job.get("notes", ""), "url": job.get("url", "")}
     lib = [{"id": i["id"], "title": i["name"], "kind": i["kind"], "target": i["target"]} for i in coaching.list_items()]
-    return {"prompt": onboarding.fill(tpl, {
-        "JOB": json.dumps(jobj, indent=1, ensure_ascii=False),
-        "POSTING": "\n".join(f"{n}| {l}" for n, l in enumerate(posting, 1)) or "(no posting text saved)",
-        "CAREER": json.dumps(c, indent=1, ensure_ascii=False),
-        "LIBRARY": json.dumps(lib, indent=1, ensure_ascii=False),
-        "SCHEMA": json.dumps(KIT_SCHEMA, indent=1)}), "prompt_version": ver}, 200
+    vals = {"JOB": json.dumps(jobj, indent=1, ensure_ascii=False),
+            "POSTING": "\n".join(f"{n}| {l}" for n, l in enumerate(posting, 1)) or "(no posting text saved)",
+            "CAREER": json.dumps(c, indent=1, ensure_ascii=False),
+            "LIBRARY": json.dumps(lib, indent=1, ensure_ascii=False),
+            "SCHEMA": json.dumps(KIT_SCHEMA, indent=1)}
+    # A random token per request goes into the wrapper tags, so text inside a block cannot close it. Never reuse one that
+    # already appears in the text.
+    while True:
+        tok = secrets.token_hex(8)
+        if not any(tok in v for v in vals.values()):
+            break
+    vals["TOKEN"] = tok
+    vals["INTEGRITY"] = _integrity_line(rec, job)
+    return {"prompt": onboarding.fill(tpl, vals), "prompt_version": ver}, 200
+
+
+def _integrity_line(rec, job):
+    """Status and codes only, never samples."""
+    def one(label, v):
+        if not isinstance(v, dict):
+            return f"{label}: not checked"
+        codes = ", ".join(v.get("codes") or [s["code"] for s in v.get("signals", [])]) or "none"
+        return f"{label}: status {v.get('status', 'unchecked')}; flags: {codes}"
+    parts = [one("Posting check", rec.get("integrity")) if rec is not None else "Posting check: no posting saved"]
+    parts.append(one("Job record check", job.get("integrity")))
+    return "; ".join(parts)
 
 
 # ---------- routes ----------
@@ -449,7 +475,7 @@ def _route(srv, method, jid, sub, body_fn):
     res = {"errors": errors, "warnings": warnings}
     if b.get("save") and not errors:
         gb = b.get("generated_by") if b.get("generated_by") in ("paste", "agent") else "paste"
-        pack = build_pack(srv, job, norm, gb, "v1")
+        pack = build_pack(srv, job, norm, gb, onboarding.load_prompt("prep-kit")[1] or "v1")   # the prompt version actually in use
         save_pack(srv, jid, pack)
         res["pack"] = pack
     return res, 200

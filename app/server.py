@@ -15,6 +15,8 @@ import onboarding  # noqa: E402
 import kits  # noqa: E402
 import coaching  # noqa: E402
 import fonts  # noqa: E402
+import integrity  # noqa: E402
+import postings  # noqa: E402
 
 ROOT = config.ROOT
 APP = os.path.join(ROOT, "app")
@@ -160,6 +162,7 @@ def review_act(bid, keys, action, reason=""):
                            "gaps": r.get("gaps"), "notes": f"{b.get('title')} ({b.get('created')}). " + (r.get("reading") or ""),
                            "status": "To apply", "discussed": datetime.date.today().isoformat(), "domain": r.get("domain"), "origin": "manual"})
                 a["id"] = db["next_id"]; db["next_id"] += 1
+                apply_integrity(a)
                 db["applications"].append(a); added.append(a)
                 r["tracker_id"] = a["id"]; r["decision"] = "imported"
         warn = save(db) if added else None
@@ -298,13 +301,16 @@ PREF_HDR = re.compile(r"(preferred|nice to have|bonus|plus|desired|ideal (but|if
 RESP_HDR = re.compile(r"(responsibilit|what you.?ll (do|work on|own)|the role|in this role|day to day|you will)", re.I)
 
 
-def posting_digest(pid):
-    """Pull the useful parts out of a cached LinkedIn posting: facts plus requirement / preferred / responsibility bullets."""
-    f = os.path.join(POSTINGS, f"{pid}.json")
-    if not pid or not os.path.exists(f):
+def posting_digest(pid, human=False):
+    """Pull the useful parts out of a cached LinkedIn posting: facts plus requirement / preferred / responsibility bullets.
+    The digest is posting text in another shape, so it follows the same rule as the text: for danger, error and unchecked
+    postings with no review that still applies, only the verdict is returned (unless the app asks with human=True)."""
+    d = postings.ensure(POSTINGS, pid) if pid else None   # checks the text on read (hidden text and invisible characters are gone)
+    if d is None:
         return None
-    d = json.load(open(f, encoding="utf-8"))
-    out = {"posted": d.get("posted", ""), "applicants": d.get("applicants", ""), "closed": d.get("closed", False),
+    if not human and postings.withheld(d):
+        return {"integrity_status": (d.get("integrity") or {}).get("status", "unchecked"), "withheld": postings.WITHHELD_MESSAGE}
+    out = {"integrity_status": (d.get("integrity") or {}).get("status", "unchecked"), "posted": d.get("posted", ""), "applicants": d.get("applicants", ""), "closed": d.get("closed", False),
            "criteria": d.get("criteria", {}), "requirements": [], "preferred": [], "responsibilities": []}
     bucket = None
     for raw in (d.get("description") or "").splitlines():
@@ -339,9 +345,9 @@ def _skill_pairs():
     return out
 
 
-def match_skills(a):
+def match_skills(a, human=False):
     """The profile's skills that this job's own text asks for, most-mentioned first."""
-    d = posting_digest(a.get("posting_key") or a.get("posting_id")) or {}
+    d = posting_digest(a.get("posting_key") or a.get("posting_id"), human) or {}
     text = " ".join([a.get("role", ""), a.get("requirements", ""), a.get("domain", ""), a.get("match_why", ""),
                      " ".join(d.get("requirements", []) + d.get("preferred", []) + d.get("responsibilities", []))]).lower()
     hits = []
@@ -429,6 +435,73 @@ def clean(rec):
     return out
 
 
+# ---------- integrity (server-owned; see docs/dev/INTEGRITY.md) ----------
+# Short fields are checked on every write route. The result is a small summary on the record, `integrity`, which is
+# deliberately NOT in FIELDS: PUT and POST copy only FIELDS, so a client or agent cannot set or clear it.
+INTEGRITY_FIELDS = ("company", "role", "location", "comp", "notes", "match_why", "gaps", "requirements", "response", "domain", "skills")
+
+
+def summarize_integrity(v, text_sha, prev):
+    """{status, codes, checked_at, rules_version, reviewed_at} (+ the hash a review is tied to). A review carries over
+    only when the checked text and the rules version are the same as when it was recorded."""
+    keep = prev if isinstance(prev, dict) and prev.get("text_sha256") == text_sha and prev.get("rules_version") == v["rules_version"] else {}
+    return {"status": v["status"], "codes": sorted({s["code"] for s in v["signals"]}), "checked_at": v["checked_at"],
+            "rules_version": v["rules_version"], "reviewed_at": keep.get("reviewed_at", ""), "text_sha256": text_sha}
+
+
+def apply_integrity(a):
+    """Check an application's short fields, store cleaned text where something was removed, and set a["integrity"]."""
+    vs, vals = [], []
+    for k in INTEGRITY_FIELDS:
+        val = a.get(k)
+        if not isinstance(val, str) or not val:
+            continue
+        t, v = integrity.check_field(k, val)
+        vs.append(v)
+        if t != val and not v["input"]["truncated"] and (v["status"] not in ("ok", "info") or v["removed"]["invisible_chars"]):
+            a[k] = t
+        vals.append(a[k])
+    merged = integrity.merge_verdicts(vs) if vs else integrity.check_text("")[1]
+    a["integrity"] = summarize_integrity(merged, postings.sha("\n".join(vals)), a.get("integrity"))
+    return a
+
+
+def integrity_current(rec):
+    v = rec.get("integrity")
+    return isinstance(v, dict) and v.get("rules_version") == integrity.RULES_VERSION and "status" in v
+
+
+def recheck_all(force):
+    """Backfill: postings, applications and inbox items. Without force only what has no verdict or an older rules version."""
+    res = {"postings": {}, "applications": {}, "inbox": {}}
+    bump = lambda bucket, st: bucket.__setitem__(st, bucket.get(st, 0) + 1)
+    for key in postings.keys(POSTINGS):
+        rec = postings.ensure(POSTINGS, key, force=force)
+        if rec:
+            bump(res["postings"], (rec.get("integrity") or {}).get("status", "unchecked"))
+    with LOCK:
+        db = load()
+        changed = False
+        for a in db["applications"]:
+            if force or not integrity_current(a):
+                apply_integrity(a)
+                changed = True
+            bump(res["applications"], a["integrity"]["status"])
+        if changed:
+            save(db)
+        ib = load_inbox()
+        ichanged = False
+        for it in ib.get("items", []):
+            if force or not integrity_current(it):
+                t, v = integrity.check_text(it.get("text", ""))
+                it["integrity"] = summarize_integrity(v, postings.sha(it.get("text", "")), it.get("integrity"))
+                ichanged = True
+            bump(res["inbox"], it["integrity"]["status"])
+        if ichanged:
+            save_inbox(ib)
+    return res
+
+
 # ---------- inbox (paste anything; AI curates later) ----------
 
 LI_RE = re.compile(r"linkedin\.com/jobs/(?:view|collections/[^?\s]*\?currentJobId=)/?(\d{6,})")
@@ -509,6 +582,7 @@ def norm_line(l):
 def ingest(text):
     """Keep only lines not already in the system; create stub rows for new LinkedIn job links."""
     today = datetime.date.today().isoformat()
+    text, iv = integrity.check_text(text)       # hidden and invisible characters never reach the stored paste
     created, new_lines, dupes = [], [], []
     with LOCK:
         db = load()
@@ -541,13 +615,15 @@ def ingest(text):
                          company="(fetching...)" if config.feature_on("linkedin_fetch") else "(LinkedIn link)",
                          notes=("Your note: " + rest) if rest else "")
                 db["next_id"] += 1
+                apply_integrity(a)
                 db["applications"].append(a); tracked.add(jid); created.append(a)
         if created:
             save(db)
         item = {"id": ib["next_id"], "added": datetime.datetime.now().strftime("%Y-%m-%d %H:%M"),
                 "text": "\n".join(new_lines), "new_lines": len(new_lines), "skipped": len(dupes),
                 "skipped_lines": dupes[:200], "created_rows": [a["id"] for a in created],
-                "status": "pending" if new_lines else "nothing new"}
+                "status": "pending" if new_lines else "nothing new",
+                "integrity": summarize_integrity(iv, postings.sha(text), None)}
         if new_lines or dupes:
             ib["next_id"] += 1
             ib["items"].insert(0, item)
@@ -586,6 +662,7 @@ def enrich(ids):
                     if p.get("closed") and a["status"] == "To apply":
                         a["status"] = "Posting closed"
                     a["variant"] = a["variant"] or suggest_variant(a["role"])
+                    apply_integrity(a)
                 else:
                     a["company"] = "(fetch failed)"
                     a["notes"] = (a["notes"] + "; fetch failed: " + err).strip("; ")
@@ -1148,6 +1225,7 @@ class H(BaseHTTPRequestHandler):
             for a in db["applications"]:
                 x = {k: v for k, v in a.items() if k not in ("thread", "history", "answers")}
                 x["answers_n"] = len(a.get("answers") or [])
+                x["integrity_status"] = (a.get("integrity") or {}).get("status", "unchecked")
                 th = a.get("thread") or []
                 last = max((m for m in th if m.get("ts")), key=lambda m: m["ts"], default=None)
                 x["thread_n"] = len(th)
@@ -1179,13 +1257,20 @@ class H(BaseHTTPRequestHandler):
             a = next((x for x in load_ro()["applications"] if x["id"] == int(m.group(1))), None)
             if a:
                 a = dict(a)
-                a["posting_digest"] = posting_digest(a.get("posting_key") or a.get("posting_id"))
-                a["skills_auto"] = match_skills(a)
+                human = urllib.parse.parse_qs(u.query).get("view") == ["human"]    # the app only; a convention, see /api/posting
+                a["posting_digest"] = posting_digest(a.get("posting_key") or a.get("posting_id"), human)
+                a["skills_auto"] = match_skills(a, human)
             return self.send_json(a or {"error": "not found"}, 200 if a else 404)
         m = re.match(r"^/api/posting/((?:bi-|in-)?[0-9a-f]+)$", p)
         if m:
-            f = os.path.join(POSTINGS, m.group(1) + ".json")
-            return self.send_json(json.load(open(f, encoding="utf-8")) if os.path.exists(f) else {"error": "not cached"}, 200 if os.path.exists(f) else 404)
+            rec = postings.ensure(POSTINGS, m.group(1))
+            if rec is None:
+                return self.send_json({"error": "not cached"}, 404)
+            # The verdict is always returned. For danger, error and unchecked text with no review that still applies,
+            # the text is withheld unless the app asks with ?view=human. That is a convention agents are told not to
+            # use, not a security boundary: Jobs HQ has no login.
+            human = urllib.parse.parse_qs(u.query).get("view") == ["human"]
+            return self.send_json(postings.public(rec, human))
         if p == "/api/inbox":
             return self.send_json(inbox())
         if p == "/api/sweep/run":
@@ -1302,9 +1387,23 @@ class H(BaseHTTPRequestHandler):
             if not config.feature_on("linkedin_fetch"):
                 return self.send_json({"error": "feature disabled: linkedin_fetch"}, 403)
             try:
-                return self.send_json(fetch_postings.cache(m.group(1)))
+                return self.send_json(postings.public(fetch_postings.cache(m.group(1))))
             except Exception as e:
                 return self.send_json({"error": str(e)}, 502)
+        m = re.match(r"^/api/(posting/((?:bi-|in-)?[0-9a-f]+)|applications/(\d+)|paste-inbox/(\d+))/review$", p)
+        if m:
+            return self.review(m)
+        if p == "/api/integrity/check":
+            b = self.body()
+            if not isinstance(b, dict) or not isinstance(b.get("html", b.get("text")), str):
+                return self.send_json({"error": "send {\"text\": ...} or {\"html\": ...}"}, 400)
+            t, v = integrity.check_html(b["html"]) if isinstance(b.get("html"), str) else integrity.check_text(b["text"])
+            if not b.get("samples"):       # samples are for the person: agents get them only by asking (hq.py check --show-samples)
+                v = postings.strip_samples(v)
+            return self.send_json({"integrity": v, "cleaned_chars": len(t)})
+        if p == "/api/integrity/recheck":
+            b = self.body()
+            return self.send_json(recheck_all(bool(isinstance(b, dict) and b.get("all"))))
         if p == "/api/prep/attempt":
             return self.send_json(add_prep_attempt(self.body()))
         m = re.match(r"^/api/packs/(\d+)/mark$", p)
@@ -1320,6 +1419,7 @@ class H(BaseHTTPRequestHandler):
                     a = clean(r)
                     a["id"] = db["next_id"]
                     db["next_id"] += 1
+                    apply_integrity(a)
                     db["applications"].append(a)
                     added.append(a)
                 warn = save(db)
@@ -1421,6 +1521,39 @@ class H(BaseHTTPRequestHandler):
             return self.send_json({"variant": suggest_variant(self.body().get("role", ""))})
         self.send_json({"error": "not found"}, 404)
 
+    def review(self, m):
+        """Record that the person read a flagged posting, job or paste. Tied to the checked text's hash and the rules
+        version, so a later change to the text or the rules ends the review. Refused without an Origin header:
+        browsers always send one on POST, while curl and scripts send none by default. This is a convention that
+        keeps an agent from clicking "allow" for the user by accident; it is not real security, since the app has no login."""
+        if not self.headers.get("Origin"):
+            return self.send_json({"error": "a review can only be recorded from the app in a browser (no Origin header)"}, 403)
+        now = datetime.datetime.now().strftime("%Y-%m-%dT%H:%M:%S")
+        if m.group(2):
+            rec = postings.review(POSTINGS, m.group(2))
+            return self.send_json(postings.public(rec, True) if rec else {"error": "not cached"}, 200 if rec else 404)
+        with LOCK:
+            if m.group(3):
+                db = load()
+                a = next((x for x in db["applications"] if x["id"] == int(m.group(3))), None)
+                if a is None:
+                    return self.send_json({"error": "not found"}, 404)
+                if not integrity_current(a):
+                    apply_integrity(a)
+                a["integrity"]["reviewed_at"] = now
+                save(db)
+                return self.send_json({"integrity": a["integrity"]})
+            ib = load_inbox()
+            it = next((x for x in ib.get("items", []) if x["id"] == int(m.group(4))), None)
+            if it is None:
+                return self.send_json({"error": "not found"}, 404)
+            if not integrity_current(it):
+                t, v = integrity.check_text(it.get("text", ""))
+                it["integrity"] = summarize_integrity(v, postings.sha(it.get("text", "")), it.get("integrity"))
+            it["integrity"]["reviewed_at"] = now
+            save_inbox(ib)
+            return self.send_json({"integrity": it["integrity"]})
+
     def do_PUT(self):
         if not self.origin_ok():
             return self.reject_origin()
@@ -1429,6 +1562,12 @@ class H(BaseHTTPRequestHandler):
         r = self.onboarding("PUT", urllib.parse.urlparse(self.path).path, "")
         if r:
             return self.send_json(*r)
+        m = re.match(r"^/api/posting/((?:bi-|in-)?[0-9a-f]+)$", urllib.parse.urlparse(self.path).path)
+        if m:
+            b = self.body()
+            if not isinstance(b, dict):
+                return self.send_json({"error": "body must be a JSON object"}, 400)
+            return self.send_json(postings.public(postings.put(POSTINGS, m.group(1), b)))
         m = re.match(r"^/api/applications/(\d+)$", urllib.parse.urlparse(self.path).path)
         if not m:
             return self.send_json({"error": "not found"}, 404)
@@ -1450,6 +1589,7 @@ class H(BaseHTTPRequestHandler):
                         a["interviews"] = [dict({"at": str(x.get("at") or "").strip(), "with": str(x.get("with") or "").strip(),
                                             "notes": str(x.get("notes") or "").strip()}, **({"people": _people(x.get("people"))} if _people(x.get("people")) else {}))
                                            for x in upd["interviews"] if isinstance(x, dict) and x.get("at")]
+                    apply_integrity(a)
                     warn = save(db)
                     return self.send_json({"app": a, "warning": warn})
         self.send_json({"error": "not found"}, 404)

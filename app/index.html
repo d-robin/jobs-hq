@@ -1615,7 +1615,7 @@ function renderIvTab(){const now=Date.now(),all=allInterviews(),up=all.filter(x=
     if(typeof v2pSetTab==="function"&&$("#drawer").hasAttribute("data-ptab"))v2pSetTab(tab);
     if(t==="answers"){const open=()=>{const d=$("#dForm details.ansbox");if(d){d.open=true;d.scrollIntoView({block:"start"})}};open();setTimeout(open,400)}});
   const need=[...new Set(up.map(x=>x.a).filter(a=>!a.thread&&!IV_FULL.has(a.id)))];
-  need.forEach(a=>{IV_FULL.add(a.id);api("GET","/api/applications/"+a.id).then(f=>{Object.assign(a,f);if(document.querySelector("#v-interviews.on"))renderIvTab()}).catch(()=>{})});
+  need.forEach(a=>{IV_FULL.add(a.id);api("GET","/api/applications/"+a.id+"?view=human").then(f=>{Object.assign(a,f);if(document.querySelector("#v-interviews.on"))renderIvTab()}).catch(()=>{})});
   $("#ivTab").querySelectorAll("[data-ivcal]").forEach(b=>b.onclick=e=>{e.preventDefault();const x=allInterviews().find(r=>r.k===b.dataset.ivcal);if(!x)return;
     const c=calLinks(x.a,x.e),box=b.nextElementSibling;box.hidden=!box.hidden;box.innerHTML=`<a href="${safeUrl(c.google)}" target="_blank" rel="noopener">Google</a><a href="${safeUrl(c.outlook)}" target="_blank" rel="noopener">Outlook.com</a><a href="${c.ics}" download="interview-${x.a.id}.ics">.ics</a>`});
   $("#ivTab").querySelectorAll(".ivjob").forEach(n=>n.onclick=e=>{e.preventDefault();const a=S.applications.find(r=>r.id===+n.dataset.id);if(a)openDrawer(a)});
@@ -1880,7 +1880,7 @@ function openDrawer(a){
   if(window.v2fclose)window.v2fclose();
   renderDrawer(a);if(a&&a.id&&!ROUTING)setHash("#job/"+a.id);
   if(a&&!a.thread){ // list rows are slim; fetch the full record (emails, history) on demand
-    api("GET","/api/applications/"+a.id).then(full=>{if(cur&&cur.id===a.id){const bd=$("#drawer .bd"),y=bd.scrollTop;Object.assign(a,full);if($("#dForm").classList.contains("ro")){renderDrawer(a);bd.scrollTop=y}}}).catch(()=>{});
+    api("GET","/api/applications/"+a.id+"?view=human").then(full=>{if(cur&&cur.id===a.id){const bd=$("#drawer .bd"),y=bd.scrollTop;Object.assign(a,full);if($("#dForm").classList.contains("ro")){renderDrawer(a);bd.scrollTop=y}}}).catch(()=>{});
   }
 }
 function renderDrawer(a){
@@ -1902,7 +1902,7 @@ function renderDrawer(a){
     +(a&&(a.posting_key||a.posting_id)?`<div class="full posting"><details id="pdet"><summary>Full posting (cached ${""})</summary><div class="desc">Loading...</div></details></div>`:"");
   wireCopy($("#dForm"));
   const pd=$("#pdet");if(pd)pd.addEventListener("toggle",async()=>{if(!pd.open||pd.dataset.l)return;pd.dataset.l=1;
-    try{const j=await api("GET","/api/posting/"+(a.posting_key||a.posting_id));pd.querySelector("summary").textContent=`Full posting (fetched ${j.fetched})`;
+    try{const j=await api("GET","/api/posting/"+(a.posting_key||a.posting_id)+"?view=human");pd.querySelector("summary").textContent=`Full posting (fetched ${j.fetched})`;
       pd.querySelector(".desc").textContent=[j.title+" | "+j.company,j.location,j.salary.replace(/\s+/g," "),j.applicants,"",j.description].filter(x=>x!==undefined).join("\n")}catch(e){pd.querySelector(".desc").textContent="Not cached."}});
   $("#dDel").style.display=a?"":"none";
   setEdit(!a); // existing jobs open read-only; a new job opens straight into the form

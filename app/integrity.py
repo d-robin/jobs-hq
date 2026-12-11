@@ -25,7 +25,7 @@ RULES_VERSION = 1
 # ---------------------------------------------------------------------------------------------------------------
 MAX_HTML = 2 * 1024 * 1024        # characters
 MAX_TEXT = 200 * 1024
-FIELD_CAPS = {"notes": 2000, "response": 2000, "thread": 2000}
+FIELD_CAPS = {"notes": 2000, "response": 2000, "thread": 2000, "gaps": 2000, "requirements": 2000, "match_why": 2000}
 DEFAULT_FIELD_CAP = 300
 BUDGET_SECONDS = 15.0             # wall clock for one check; over it the verdict is status "error"
 MAX_BUCKET = 1_500_000            # characters kept aside per scanning bucket
@@ -1867,3 +1867,53 @@ def check_text(text):
 def check_field(name, value):
     """Check a short field such as title, company, location or notes. Returns (cleaned_text, verdict)."""
     return _run("field", value, str(name or ""))
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# Helpers for callers that combine several checks into one verdict (still pure: no I/O)
+# ---------------------------------------------------------------------------------------------------------------
+def extra_signal(code, severity, where, count=1):
+    """A one-signal partial verdict, for merge_verdicts (for example an unsafe link that the caller blanked)."""
+    return {"signals": [{"code": code, "severity": severity, "where": where, "count": count}], "removed": {}}
+
+
+def merge_verdicts(verdicts, mode="sum"):
+    """Combine verdicts into one: the first is the base (text hash, input, time). Signals with the same code and
+    place are merged, the status is the highest severity, and the sample limits are applied again.
+    mode "sum" adds counts (different checks of different fields); mode "max" is for several checks of the SAME text:
+    counts take the larger value and a verdict's own status counts too, so a stored verdict can only add severity."""
+    base = dict(verdicts[0])
+    sig = {}
+    for v in verdicts:
+        for s in v.get("signals", []):
+            k = (s["code"], s["where"])
+            e = sig.get(k)
+            if e is None:
+                sig[k] = dict(s)
+                continue
+            e["count"] = max(e["count"], s.get("count", 1)) if mode == "max" else e["count"] + s.get("count", 1)
+            if _RANK[s["severity"]] > _RANK[e["severity"]]:
+                e["severity"] = s["severity"]
+                if "sample" in s:
+                    e["sample"] = s["sample"]
+            elif "sample" not in e and "sample" in s:
+                e["sample"] = s["sample"]
+    out = sorted(sig.values(), key=lambda d: (-_RANK[d["severity"]], d["code"], d["where"]))
+    used = total = 0
+    for d in out:
+        sm = d.pop("sample", None)
+        if sm and used < MAX_SAMPLES and total + len(sm) <= SAMPLE_TOTAL:
+            d["sample"] = sm[:SAMPLE_CHARS]
+            used += 1
+            total += len(d["sample"])
+    removed = dict(base.get("removed", {}))
+    for v in verdicts[1:]:
+        for k, n in (v.get("removed") or {}).items():
+            removed[k] = removed.get(k, 0) + n
+    base["signals"] = out
+    base["removed"] = removed
+    own = [_RANK.get(v.get("status"), ERROR) for v in verdicts if "status" in v] if mode == "max" else []
+    base["status"] = SEVERITIES[max([_RANK[d["severity"]] for d in out] + own + [0])]
+    base["input"] = dict(base.get("input", {}), truncated=any(v.get("input", {}).get("truncated") for v in verdicts))
+    base["reviewed_at"] = ""
+    return base
