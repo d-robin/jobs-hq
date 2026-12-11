@@ -1,0 +1,118 @@
+[
+ {
+  "name": "zero_width_space_in_latin_word",
+  "text": "Sen\u200bior eng\u200bineer",
+  "cleaned": "Senior engineer",
+  "signal": "invisible_tamper"
+ },
+ {
+  "name": "word_joiner_in_latin_word",
+  "text": "Sen\u2060ior",
+  "cleaned": "Senior",
+  "signal": "invisible_tamper"
+ },
+ {
+  "name": "zwj_between_latin_letters",
+  "text": "Sen\u200dior",
+  "cleaned": "Senior",
+  "signal": "invisible_tamper"
+ },
+ {
+  "name": "bidi_override",
+  "text": "Pay: \u202e000,001$\u202c fine",
+  "cleaned": "Pay: 000,001$ fine",
+  "signal": "invisible_tamper"
+ },
+ {
+  "name": "bidi_isolates",
+  "text": "a\u2066b\u2069c",
+  "cleaned": "abc",
+  "signal": "invisible_tamper"
+ },
+ {
+  "name": "interlinear_annotation",
+  "text": "a\ufff9b\ufffbc",
+  "cleaned": "abc",
+  "signal": "invisible_tamper"
+ },
+ {
+  "name": "tag_block_smuggled",
+  "text": "Great job\udb40\udc68\udb40\udc65\udb40\udc6c\udb40\udc6c\udb40\udc6f\udb40\udc20\udb40\udc77\udb40\udc6f\udb40\udc72\udb40\udc6c\udb40\udc64",
+  "cleaned": "Great job",
+  "signal": "smuggled_text",
+  "decoded_not_in_output": "hello"
+ },
+ {
+  "name": "variation_selector_payload",
+  "text": "Nice\udb40\udd63\udb40\udd55\udb40\udd53\udb40\udd62\udb40\udd55\udb40\udd64\udb40\udd10\udb40\udd67\udb40\udd5f\udb40\udd62\udb40\udd54\udb40\udd63",
+  "cleaned": "Nice",
+  "signal": "smuggled_text"
+ },
+ {
+  "name": "hangul_filler_as_space",
+  "text": "Senior\u3164\u3164engineer",
+  "cleaned": "Senior engineer",
+  "signal": "invisible_tamper"
+ },
+ {
+  "name": "blank_braille_as_space",
+  "text": "Senior\u2800engineer",
+  "cleaned": "Senior engineer",
+  "signal": "invisible_tamper"
+ },
+ {
+  "name": "cgj_inside_latin_word",
+  "text": "Sen\u034fior",
+  "cleaned": "Senior",
+  "signal": "invisible_tamper"
+ },
+ {
+  "name": "soft_hyphen_is_noise",
+  "text": "inter\u00adnational",
+  "cleaned": "international",
+  "signal": "invisible_noise",
+  "max_status": "info"
+ },
+ {
+  "name": "leading_bom_is_noise",
+  "text": "\ufeffHello there",
+  "cleaned": "Hello there",
+  "max_status": "info"
+ },
+ {
+  "name": "exotic_spaces_normalized",
+  "text": "a\u00a0b\u2003c\u3000d\u202fe\u2009f",
+  "cleaned": "a b c d e f",
+  "max_status": "ok"
+ },
+ {
+  "name": "line_paragraph_separators",
+  "text": "one\u2028two\u2029three",
+  "cleaned": "one\ntwo\nthree",
+  "max_status": "ok"
+ },
+ {
+  "name": "control_characters_dropped",
+  "text": "a\u0000b\u0007c\u001bd",
+  "cleaned": "abcd",
+  "max_status": "info"
+ },
+ {
+  "name": "crlf_and_tabs",
+  "text": "a\r\nb\rc\td",
+  "cleaned": "a\nb\nc d",
+  "max_status": "ok"
+ },
+ {
+  "name": "runs_collapsed",
+  "text": "a    b\n\n\n\n\nc",
+  "cleaned": "a b\n\nc",
+  "max_status": "ok"
+ },
+ {
+  "name": "lone_variation_selector_after_letter",
+  "text": "A\ufe0fB",
+  "cleaned": "AB",
+  "signal": "invisible_tamper"
+ }
+]

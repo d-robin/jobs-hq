@@ -1,0 +1,58 @@
+[
+ {
+  "name": "emoji_zwj_family",
+  "text": "Team \ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc67 culture"
+ },
+ {
+  "name": "emoji_zwj_with_vs16",
+  "text": "Pride \ud83c\udff3\ufe0f\u200d\ud83c\udf08 welcome"
+ },
+ {
+  "name": "emoji_vs16_alone",
+  "text": "Heart \u2764\ufe0f here"
+ },
+ {
+  "name": "keycap",
+  "text": "Press 1\ufe0f\u20e3 now"
+ },
+ {
+  "name": "emoji_skin_tone",
+  "text": "Hi \ud83d\udc4b\ud83c\udffd there"
+ },
+ {
+  "name": "subdivision_flag_scotland",
+  "text": "Flag \ud83c\udff4\udb40\udc67\udb40\udc62\udb40\udc73\udb40\udc63\udb40\udc74\udb40\udc7f ok"
+ },
+ {
+  "name": "persian_zwnj",
+  "text": "\u0645\u06cc\u200c\u062e\u0648\u0627\u0647\u0645 \u0627\u06cc\u0646 \u0634\u063a\u0644 \u0631\u0627"
+ },
+ {
+  "name": "arabic_zwj",
+  "text": "\u0643\u062a\u0627\u0628\u200d\u0647 \u0645\u0641\u064a\u062f"
+ },
+ {
+  "name": "hindi_zwj_after_virama",
+  "text": "\u0915\u094d\u200d\u0937 \u0928\u094c\u0915\u0930\u0940"
+ },
+ {
+  "name": "hindi_zwnj_after_virama",
+  "text": "\u0915\u094d\u200c\u0937 \u0928\u094c\u0915\u0930\u0940"
+ },
+ {
+  "name": "bengali_zwj",
+  "text": "\u09b0\u09cd\u200d\u09af \u0995\u09be\u099c"
+ },
+ {
+  "name": "malayalam_zwj",
+  "text": "\u0d28\u0d4d\u200d \u0d1c\u0d4b\u0d32\u0d3f"
+ },
+ {
+  "name": "ideographic_variation_sequence",
+  "text": "\u8fbb\udb40\udd00 Tanaka"
+ },
+ {
+  "name": "arabic_number_sign",
+  "text": "\u0600 \u0661\u0662\u0663 salary"
+ }
+]

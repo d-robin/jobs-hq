@@ -1,0 +1,112 @@
+[
+ {
+  "name": "unclosed_tags",
+  "html": "<div><span><b>keep these words <i>and this</div><p>more words",
+  "keep": [
+   "keep these words",
+   "more words"
+  ]
+ },
+ {
+  "name": "stray_closers",
+  "html": "</div></span></p>keep these words</b></i></table>",
+  "keep": [
+   "keep these words"
+  ]
+ },
+ {
+  "name": "unterminated_comment",
+  "html": "keep these words<!-- never closed alpha bravo",
+  "keep": [
+   "keep these words"
+  ],
+  "drop": [
+   "never closed"
+  ]
+ },
+ {
+  "name": "unterminated_script",
+  "html": "keep these words<script>var x = 'alpha bravo",
+  "keep": [
+   "keep these words"
+  ],
+  "drop": [
+   "alpha bravo"
+  ]
+ },
+ {
+  "name": "unterminated_style",
+  "html": "<style>.a{display:none",
+  "keep": []
+ },
+ {
+  "name": "nested_same_name",
+  "html": "<div><div style=\"display:none\"><div>inner alpha bravo</div></div>keep these words</div>",
+  "keep": [
+   "keep these words"
+  ],
+  "drop": [
+   "inner alpha"
+  ]
+ },
+ {
+  "name": "mismatched_nesting",
+  "html": "<b><i>keep these words</b></i><div style=\"display:none\"><p>drop alpha</div>after",
+  "keep": [
+   "keep these words",
+   "after"
+  ],
+  "drop": [
+   "drop alpha"
+  ]
+ },
+ {
+  "name": "attribute_without_value_and_quotes",
+  "html": "<div hidden=hidden class=a b>drop alpha bravo</div>keep these words",
+  "keep": [
+   "keep these words"
+  ],
+  "drop": [
+   "drop alpha"
+  ]
+ },
+ {
+  "name": "garbage_angle_brackets",
+  "html": "a < b and c > d <<<>>> <3 keep these words",
+  "keep": [
+   "keep these words"
+  ]
+ },
+ {
+  "name": "script_with_fake_close_in_string",
+  "html": "<script>var s='</div>';</script>keep these words",
+  "keep": [
+   "keep these words"
+  ]
+ },
+ {
+  "name": "cdata_and_pi",
+  "html": "<![CDATA[ alpha bravo ]]><?php echo 1 ?>keep these words",
+  "keep": [
+   "keep these words"
+  ],
+  "drop": [
+   "alpha bravo"
+  ]
+ },
+ {
+  "name": "empty_and_whitespace",
+  "html": "   \n\t  ",
+  "keep": []
+ },
+ {
+  "name": "incomplete_tag_at_end",
+  "html": "keep these words<div style=\"display:none\" hidden alpha",
+  "keep": [
+   "keep these words"
+  ],
+  "drop": [
+   "alpha"
+  ]
+ }
+]

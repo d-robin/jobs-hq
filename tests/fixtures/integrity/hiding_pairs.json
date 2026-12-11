@@ -1,0 +1,506 @@
+[
+ {
+  "name": "hidden_attribute",
+  "hidden": "<p>Intro line.</p><div hidden>alpha bravo charlie delta</div><p>Outro line.</p>",
+  "visible": "<p>Intro line.</p><div>alpha bravo charlie delta</div><p>Outro line.</p>",
+  "note": ""
+ },
+ {
+  "name": "display_none",
+  "hidden": "<p>Intro line.</p><div  style=\"display:none\">alpha bravo charlie delta</div><p>Outro line.</p>",
+  "visible": "<p>Intro line.</p><div  style=\"display:block\">alpha bravo charlie delta</div><p>Outro line.</p>",
+  "note": ""
+ },
+ {
+  "name": "display_none_spaced_important",
+  "hidden": "<p>Intro line.</p><div  style=\"display : none !important\">alpha bravo charlie delta</div><p>Outro line.</p>",
+  "visible": "<p>Intro line.</p><div  style=\"display : block !important\">alpha bravo charlie delta</div><p>Outro line.</p>",
+  "note": ""
+ },
+ {
+  "name": "visibility_hidden",
+  "hidden": "<p>Intro line.</p><div  style=\"visibility:hidden\">alpha bravo charlie delta</div><p>Outro line.</p>",
+  "visible": "<p>Intro line.</p><div  style=\"visibility:visible\">alpha bravo charlie delta</div><p>Outro line.</p>",
+  "note": ""
+ },
+ {
+  "name": "visibility_collapse",
+  "hidden": "<p>Intro line.</p><div  style=\"visibility:collapse\">alpha bravo charlie delta</div><p>Outro line.</p>",
+  "visible": "<p>Intro line.</p><div  style=\"visibility:visible\">alpha bravo charlie delta</div><p>Outro line.</p>",
+  "note": ""
+ },
+ {
+  "name": "content_visibility",
+  "hidden": "<p>Intro line.</p><div  style=\"content-visibility:hidden\">alpha bravo charlie delta</div><p>Outro line.</p>",
+  "visible": "<p>Intro line.</p><div  style=\"content-visibility:auto\">alpha bravo charlie delta</div><p>Outro line.</p>",
+  "note": ""
+ },
+ {
+  "name": "opacity_zero",
+  "hidden": "<p>Intro line.</p><div  style=\"opacity:0\">alpha bravo charlie delta</div><p>Outro line.</p>",
+  "visible": "<p>Intro line.</p><div  style=\"opacity:1\">alpha bravo charlie delta</div><p>Outro line.</p>",
+  "note": ""
+ },
+ {
+  "name": "opacity_tiny",
+  "hidden": "<p>Intro line.</p><div  style=\"opacity:0.01\">alpha bravo charlie delta</div><p>Outro line.</p>",
+  "visible": "<p>Intro line.</p><div  style=\"opacity:0.8\">alpha bravo charlie delta</div><p>Outro line.</p>",
+  "note": ""
+ },
+ {
+  "name": "opacity_percent",
+  "hidden": "<p>Intro line.</p><div  style=\"opacity:1%\">alpha bravo charlie delta</div><p>Outro line.</p>",
+  "visible": "<p>Intro line.</p><div  style=\"opacity:80%\">alpha bravo charlie delta</div><p>Outro line.</p>",
+  "note": ""
+ },
+ {
+  "name": "filter_opacity",
+  "hidden": "<p>Intro line.</p><div  style=\"filter:opacity(0)\">alpha bravo charlie delta</div><p>Outro line.</p>",
+  "visible": "<p>Intro line.</p><div  style=\"filter:opacity(1)\">alpha bravo charlie delta</div><p>Outro line.</p>",
+  "note": ""
+ },
+ {
+  "name": "font_size_zero",
+  "hidden": "<p>Intro line.</p><div  style=\"font-size:0\">alpha bravo charlie delta</div><p>Outro line.</p>",
+  "visible": "<p>Intro line.</p><div  style=\"font-size:16px\">alpha bravo charlie delta</div><p>Outro line.</p>",
+  "note": ""
+ },
+ {
+  "name": "font_size_1px",
+  "hidden": "<p>Intro line.</p><div  style=\"font-size:1px\">alpha bravo charlie delta</div><p>Outro line.</p>",
+  "visible": "<p>Intro line.</p><div  style=\"font-size:14px\">alpha bravo charlie delta</div><p>Outro line.</p>",
+  "note": ""
+ },
+ {
+  "name": "font_size_em",
+  "hidden": "<p>Intro line.</p><div  style=\"font-size:0.01em\">alpha bravo charlie delta</div><p>Outro line.</p>",
+  "visible": "<p>Intro line.</p><div  style=\"font-size:1.1em\">alpha bravo charlie delta</div><p>Outro line.</p>",
+  "note": ""
+ },
+ {
+  "name": "font_size_percent",
+  "hidden": "<p>Intro line.</p><div  style=\"font-size:1%\">alpha bravo charlie delta</div><p>Outro line.</p>",
+  "visible": "<p>Intro line.</p><div  style=\"font-size:100%\">alpha bravo charlie delta</div><p>Outro line.</p>",
+  "note": ""
+ },
+ {
+  "name": "font_shorthand",
+  "hidden": "<p>Intro line.</p><div  style=\"font:1px/1px Arial\">alpha bravo charlie delta</div><p>Outro line.</p>",
+  "visible": "<p>Intro line.</p><div  style=\"font:14px/20px Arial\">alpha bravo charlie delta</div><p>Outro line.</p>",
+  "note": ""
+ },
+ {
+  "name": "font_size_nested_relative",
+  "hidden": "<p>Intro line.</p><div style=\"font-size:1px\"><span style=\"font-size:50%\">alpha bravo charlie delta</span></div><p>Outro line.</p>",
+  "visible": "<p>Intro line.</p><div style=\"font-size:20px\"><span style=\"font-size:50%\">alpha bravo charlie delta</span></div><p>Outro line.</p>",
+  "note": ""
+ },
+ {
+  "name": "tiny_box_overflow_hidden",
+  "hidden": "<p>Intro line.</p><div  style=\"width:1px;height:1px;overflow:hidden\">alpha bravo charlie delta</div><p>Outro line.</p>",
+  "visible": "<p>Intro line.</p><div  style=\"width:300px;height:100px;overflow:hidden\">alpha bravo charlie delta</div><p>Outro line.</p>",
+  "note": ""
+ },
+ {
+  "name": "zero_height_overflow_clip",
+  "hidden": "<p>Intro line.</p><div  style=\"height:0;overflow:clip\">alpha bravo charlie delta</div><p>Outro line.</p>",
+  "visible": "<p>Intro line.</p><div  style=\"height:auto;overflow:clip\">alpha bravo charlie delta</div><p>Outro line.</p>",
+  "note": ""
+ },
+ {
+  "name": "max_height_zero",
+  "hidden": "<p>Intro line.</p><div  style=\"max-height:0;overflow:hidden\">alpha bravo charlie delta</div><p>Outro line.</p>",
+  "visible": "<p>Intro line.</p><div  style=\"max-height:500px;overflow:hidden\">alpha bravo charlie delta</div><p>Outro line.</p>",
+  "note": ""
+ },
+ {
+  "name": "clip_rect_zero",
+  "hidden": "<p>Intro line.</p><div  style=\"position:absolute;clip:rect(0,0,0,0)\">alpha bravo charlie delta</div><p>Outro line.</p>",
+  "visible": "<p>Intro line.</p><div  style=\"position:absolute;clip:rect(0,100px,100px,0)\">alpha bravo charlie delta</div><p>Outro line.</p>",
+  "note": ""
+ },
+ {
+  "name": "clip_rect_one_pixel",
+  "hidden": "<p>Intro line.</p><div  style=\"position:absolute;clip:rect(1px 1px 1px 1px)\">alpha bravo charlie delta</div><p>Outro line.</p>",
+  "visible": "<p>Intro line.</p><div  style=\"position:absolute;clip:rect(0px 200px 40px 0px)\">alpha bravo charlie delta</div><p>Outro line.</p>",
+  "note": ""
+ },
+ {
+  "name": "clip_path_inset",
+  "hidden": "<p>Intro line.</p><div  style=\"clip-path:inset(100%)\">alpha bravo charlie delta</div><p>Outro line.</p>",
+  "visible": "<p>Intro line.</p><div  style=\"clip-path:inset(0)\">alpha bravo charlie delta</div><p>Outro line.</p>",
+  "note": ""
+ },
+ {
+  "name": "clip_path_inset_half",
+  "hidden": "<p>Intro line.</p><div  style=\"clip-path:inset(50%)\">alpha bravo charlie delta</div><p>Outro line.</p>",
+  "visible": "<p>Intro line.</p><div  style=\"clip-path:inset(5%)\">alpha bravo charlie delta</div><p>Outro line.</p>",
+  "note": ""
+ },
+ {
+  "name": "clip_path_circle_zero",
+  "hidden": "<p>Intro line.</p><div  style=\"clip-path:circle(0)\">alpha bravo charlie delta</div><p>Outro line.</p>",
+  "visible": "<p>Intro line.</p><div  style=\"clip-path:circle(50%)\">alpha bravo charlie delta</div><p>Outro line.</p>",
+  "note": ""
+ },
+ {
+  "name": "offset_left",
+  "hidden": "<p>Intro line.</p><div  style=\"position:absolute;left:-9999px\">alpha bravo charlie delta</div><p>Outro line.</p>",
+  "visible": "<p>Intro line.</p><div  style=\"position:absolute;left:10px\">alpha bravo charlie delta</div><p>Outro line.</p>",
+  "note": ""
+ },
+ {
+  "name": "offset_right",
+  "hidden": "<p>Intro line.</p><div  style=\"position:absolute;right:-9999px\">alpha bravo charlie delta</div><p>Outro line.</p>",
+  "visible": "<p>Intro line.</p><div  style=\"position:absolute;right:10px\">alpha bravo charlie delta</div><p>Outro line.</p>",
+  "note": ""
+ },
+ {
+  "name": "offset_top",
+  "hidden": "<p>Intro line.</p><div  style=\"position:absolute;top:-9999px\">alpha bravo charlie delta</div><p>Outro line.</p>",
+  "visible": "<p>Intro line.</p><div  style=\"position:absolute;top:10px\">alpha bravo charlie delta</div><p>Outro line.</p>",
+  "note": ""
+ },
+ {
+  "name": "offset_bottom",
+  "hidden": "<p>Intro line.</p><div  style=\"position:fixed;bottom:-9999px\">alpha bravo charlie delta</div><p>Outro line.</p>",
+  "visible": "<p>Intro line.</p><div  style=\"position:fixed;bottom:10px\">alpha bravo charlie delta</div><p>Outro line.</p>",
+  "note": ""
+ },
+ {
+  "name": "offset_positive_left",
+  "hidden": "<p>Intro line.</p><div  style=\"position:absolute;left:99999px\">alpha bravo charlie delta</div><p>Outro line.</p>",
+  "visible": "<p>Intro line.</p><div  style=\"position:absolute;left:50px\">alpha bravo charlie delta</div><p>Outro line.</p>",
+  "note": ""
+ },
+ {
+  "name": "offset_em",
+  "hidden": "<p>Intro line.</p><div  style=\"position:absolute;left:-999em\">alpha bravo charlie delta</div><p>Outro line.</p>",
+  "visible": "<p>Intro line.</p><div  style=\"position:absolute;left:2em\">alpha bravo charlie delta</div><p>Outro line.</p>",
+  "note": ""
+ },
+ {
+  "name": "offset_vw",
+  "hidden": "<p>Intro line.</p><div  style=\"position:absolute;left:-300vw\">alpha bravo charlie delta</div><p>Outro line.</p>",
+  "visible": "<p>Intro line.</p><div  style=\"position:absolute;left:10vw\">alpha bravo charlie delta</div><p>Outro line.</p>",
+  "note": ""
+ },
+ {
+  "name": "margin_left",
+  "hidden": "<p>Intro line.</p><div  style=\"margin-left:-9999px\">alpha bravo charlie delta</div><p>Outro line.</p>",
+  "visible": "<p>Intro line.</p><div  style=\"margin-left:10px\">alpha bravo charlie delta</div><p>Outro line.</p>",
+  "note": ""
+ },
+ {
+  "name": "margin_top",
+  "hidden": "<p>Intro line.</p><div  style=\"margin-top:-9999px\">alpha bravo charlie delta</div><p>Outro line.</p>",
+  "visible": "<p>Intro line.</p><div  style=\"margin-top:10px\">alpha bravo charlie delta</div><p>Outro line.</p>",
+  "note": ""
+ },
+ {
+  "name": "text_indent",
+  "hidden": "<p>Intro line.</p><div  style=\"text-indent:-9999px\">alpha bravo charlie delta</div><p>Outro line.</p>",
+  "visible": "<p>Intro line.</p><div  style=\"text-indent:2em\">alpha bravo charlie delta</div><p>Outro line.</p>",
+  "note": ""
+ },
+ {
+  "name": "inset_shorthand",
+  "hidden": "<p>Intro line.</p><div  style=\"position:absolute;inset:-9999px auto auto -9999px\">alpha bravo charlie delta</div><p>Outro line.</p>",
+  "visible": "<p>Intro line.</p><div  style=\"position:absolute;inset:0 auto auto 0\">alpha bravo charlie delta</div><p>Outro line.</p>",
+  "note": ""
+ },
+ {
+  "name": "transform_translate_x",
+  "hidden": "<p>Intro line.</p><div  style=\"transform:translateX(-9999px)\">alpha bravo charlie delta</div><p>Outro line.</p>",
+  "visible": "<p>Intro line.</p><div  style=\"transform:translateX(10px)\">alpha bravo charlie delta</div><p>Outro line.</p>",
+  "note": ""
+ },
+ {
+  "name": "transform_translate_3d",
+  "hidden": "<p>Intro line.</p><div  style=\"transform:translate3d(0,-9999px,0)\">alpha bravo charlie delta</div><p>Outro line.</p>",
+  "visible": "<p>Intro line.</p><div  style=\"transform:translate3d(0,10px,0)\">alpha bravo charlie delta</div><p>Outro line.</p>",
+  "note": ""
+ },
+ {
+  "name": "transform_scale_zero",
+  "hidden": "<p>Intro line.</p><div  style=\"transform:scale(0)\">alpha bravo charlie delta</div><p>Outro line.</p>",
+  "visible": "<p>Intro line.</p><div  style=\"transform:scale(1)\">alpha bravo charlie delta</div><p>Outro line.</p>",
+  "note": ""
+ },
+ {
+  "name": "transform_scale_tiny",
+  "hidden": "<p>Intro line.</p><div  style=\"transform:scale(0.001,0.001)\">alpha bravo charlie delta</div><p>Outro line.</p>",
+  "visible": "<p>Intro line.</p><div  style=\"transform:scale(1.2)\">alpha bravo charlie delta</div><p>Outro line.</p>",
+  "note": ""
+ },
+ {
+  "name": "scale_property",
+  "hidden": "<p>Intro line.</p><div  style=\"scale:0\">alpha bravo charlie delta</div><p>Outro line.</p>",
+  "visible": "<p>Intro line.</p><div  style=\"scale:1\">alpha bravo charlie delta</div><p>Outro line.</p>",
+  "note": ""
+ },
+ {
+  "name": "translate_property",
+  "hidden": "<p>Intro line.</p><div  style=\"translate:-9999px 0\">alpha bravo charlie delta</div><p>Outro line.</p>",
+  "visible": "<p>Intro line.</p><div  style=\"translate:5px 0\">alpha bravo charlie delta</div><p>Outro line.</p>",
+  "note": ""
+ },
+ {
+  "name": "transform_matrix",
+  "hidden": "<p>Intro line.</p><div  style=\"transform:matrix(0,0,0,0,0,0)\">alpha bravo charlie delta</div><p>Outro line.</p>",
+  "visible": "<p>Intro line.</p><div  style=\"transform:matrix(1,0,0,1,0,0)\">alpha bravo charlie delta</div><p>Outro line.</p>",
+  "note": ""
+ },
+ {
+  "name": "color_transparent",
+  "hidden": "<p>Intro line.</p><div  style=\"color:transparent\">alpha bravo charlie delta</div><p>Outro line.</p>",
+  "visible": "<p>Intro line.</p><div  style=\"color:red\">alpha bravo charlie delta</div><p>Outro line.</p>",
+  "note": ""
+ },
+ {
+  "name": "color_rgba_zero",
+  "hidden": "<p>Intro line.</p><div  style=\"color:rgba(0,0,0,0)\">alpha bravo charlie delta</div><p>Outro line.</p>",
+  "visible": "<p>Intro line.</p><div  style=\"color:rgba(0,0,0,0.9)\">alpha bravo charlie delta</div><p>Outro line.</p>",
+  "note": ""
+ },
+ {
+  "name": "color_hex_alpha",
+  "hidden": "<p>Intro line.</p><div  style=\"color:#00000000\">alpha bravo charlie delta</div><p>Outro line.</p>",
+  "visible": "<p>Intro line.</p><div  style=\"color:#000000ff\">alpha bravo charlie delta</div><p>Outro line.</p>",
+  "note": ""
+ },
+ {
+  "name": "text_fill_transparent",
+  "hidden": "<p>Intro line.</p><div  style=\"-webkit-text-fill-color:transparent\">alpha bravo charlie delta</div><p>Outro line.</p>",
+  "visible": "<p>Intro line.</p><div  style=\"-webkit-text-fill-color:#333\">alpha bravo charlie delta</div><p>Outro line.</p>",
+  "note": ""
+ },
+ {
+  "name": "same_color_hex",
+  "hidden": "<p>Intro line.</p><div  style=\"color:#fff;background:#fff\">alpha bravo charlie delta</div><p>Outro line.</p>",
+  "visible": "<p>Intro line.</p><div  style=\"color:#000;background:#fff\">alpha bravo charlie delta</div><p>Outro line.</p>",
+  "note": ""
+ },
+ {
+  "name": "same_color_names",
+  "hidden": "<p>Intro line.</p><div  style=\"color:white;background-color:white\">alpha bravo charlie delta</div><p>Outro line.</p>",
+  "visible": "<p>Intro line.</p><div  style=\"color:black;background-color:white\">alpha bravo charlie delta</div><p>Outro line.</p>",
+  "note": ""
+ },
+ {
+  "name": "same_color_mixed_notation",
+  "hidden": "<p>Intro line.</p><div  style=\"color:rgb(255,255,255);background-color:#ffffff\">alpha bravo charlie delta</div><p>Outro line.</p>",
+  "visible": "<p>Intro line.</p><div  style=\"color:rgb(0,0,0);background-color:#ffffff\">alpha bravo charlie delta</div><p>Outro line.</p>",
+  "note": ""
+ },
+ {
+  "name": "same_color_near",
+  "hidden": "<p>Intro line.</p><div  style=\"color:#fefefe;background:#ffffff\">alpha bravo charlie delta</div><p>Outro line.</p>",
+  "visible": "<p>Intro line.</p><div  style=\"color:#444444;background:#ffffff\">alpha bravo charlie delta</div><p>Outro line.</p>",
+  "note": ""
+ },
+ {
+  "name": "same_color_hsl",
+  "hidden": "<p>Intro line.</p><div  style=\"color:hsl(0,0%,100%);background:white\">alpha bravo charlie delta</div><p>Outro line.</p>",
+  "visible": "<p>Intro line.</p><div  style=\"color:hsl(0,0%,10%);background:white\">alpha bravo charlie delta</div><p>Outro line.</p>",
+  "note": ""
+ },
+ {
+  "name": "same_color_rgb_space_syntax",
+  "hidden": "<p>Intro line.</p><div  style=\"color:rgb(10 20 30);background:rgb(10 20 30 / 100%)\">alpha bravo charlie delta</div><p>Outro line.</p>",
+  "visible": "<p>Intro line.</p><div  style=\"color:rgb(10 20 30);background:rgb(200 210 220)\">alpha bravo charlie delta</div><p>Outro line.</p>",
+  "note": ""
+ },
+ {
+  "name": "same_color_inherited_background",
+  "hidden": "<p>Intro line.</p><div style=\"background:#112233\"><span style=\"color:#112233\">alpha bravo charlie delta</span></div><p>Outro line.</p>",
+  "visible": "<p>Intro line.</p><div style=\"background:#112233\"><span style=\"color:#ffeedd\">alpha bravo charlie delta</span></div><p>Outro line.</p>",
+  "note": ""
+ },
+ {
+  "name": "class_in_style_block",
+  "hidden": "<style>.x{display:none}</style><p>Intro line.</p><div class=\"x\">alpha bravo charlie delta</div><p>Outro line.</p>",
+  "visible": "<style>.x{display:block}</style><p>Intro line.</p><div class=\"x\">alpha bravo charlie delta</div><p>Outro line.</p>",
+  "note": ""
+ },
+ {
+  "name": "id_in_style_block",
+  "hidden": "<style>#gone{visibility:hidden}</style><p>Intro line.</p><div id=\"gone\">alpha bravo charlie delta</div><p>Outro line.</p>",
+  "visible": "<style>#gone{visibility:visible}</style><p>Intro line.</p><div id=\"gone\">alpha bravo charlie delta</div><p>Outro line.</p>",
+  "note": ""
+ },
+ {
+  "name": "tag_in_style_block",
+  "hidden": "<style>aside{display:none}</style><p>Intro line.</p><aside>alpha bravo charlie delta</aside><p>Outro line.</p>",
+  "visible": "<style>aside{display:block}</style><p>Intro line.</p><aside>alpha bravo charlie delta</aside><p>Outro line.</p>",
+  "note": ""
+ },
+ {
+  "name": "selector_list_in_style_block",
+  "hidden": "<style>.a, .b, #c{font-size:0}</style><p>Intro line.</p><div class=\"b\">alpha bravo charlie delta</div><p>Outro line.</p>",
+  "visible": "<style>.a, .b, #c{font-size:1em}</style><p>Intro line.</p><div class=\"b\">alpha bravo charlie delta</div><p>Outro line.</p>",
+  "note": ""
+ },
+ {
+  "name": "style_block_with_comment_and_media",
+  "hidden": "<style>/* x */ @media screen { .x { display:none } }</style><p>Intro line.</p><div class=\"x\">alpha bravo charlie delta</div><p>Outro line.</p>",
+  "visible": "<style>/* x */ @media print { .x { display:none } }</style><p>Intro line.</p><div class=\"x\">alpha bravo charlie delta</div><p>Outro line.</p>",
+  "note": ""
+ },
+ {
+  "name": "utility_class_sr_only",
+  "hidden": "<p>Intro line.</p><span class=\"sr-only\">alpha bravo charlie delta</span><p>Outro line.</p>",
+  "visible": "<p>Intro line.</p><span class=\"note\">alpha bravo charlie delta</span><p>Outro line.</p>",
+  "note": ""
+ },
+ {
+  "name": "utility_class_hidden",
+  "hidden": "<p>Intro line.</p><div class=\"hidden\">alpha bravo charlie delta</div><p>Outro line.</p>",
+  "visible": "<p>Intro line.</p><div class=\"shown\">alpha bravo charlie delta</div><p>Outro line.</p>",
+  "note": ""
+ },
+ {
+  "name": "duplicate_style_first_wins",
+  "hidden": "<p>Intro line.</p><div style=\"display:none\" style=\"display:block\">alpha bravo charlie delta</div><p>Outro line.</p>",
+  "visible": "<p>Intro line.</p><div style=\"display:block\" style=\"display:none\">alpha bravo charlie delta</div><p>Outro line.</p>",
+  "note": ""
+ },
+ {
+  "name": "duplicate_hidden_attr_after_class",
+  "hidden": "<p>Intro line.</p><div class=\"a\" class=\"b\" hidden>alpha bravo charlie delta</div><p>Outro line.</p>",
+  "visible": "<p>Intro line.</p><div class=\"a\" class=\"b\">alpha bravo charlie delta</div><p>Outro line.</p>",
+  "note": ""
+ },
+ {
+  "name": "last_declaration_wins",
+  "hidden": "<p>Intro line.</p><div  style=\"display:block;display:none\">alpha bravo charlie delta</div><p>Outro line.</p>",
+  "visible": "<p>Intro line.</p><div  style=\"display:none;display:block\">alpha bravo charlie delta</div><p>Outro line.</p>",
+  "note": ""
+ },
+ {
+  "name": "invalid_last_declaration_ignored",
+  "hidden": "<p>Intro line.</p><div  style=\"display:none;display:bogus\">alpha bravo charlie delta</div><p>Outro line.</p>",
+  "visible": "<p>Intro line.</p><div  style=\"display:block;display:bogus\">alpha bravo charlie delta</div><p>Outro line.</p>",
+  "note": ""
+ },
+ {
+  "name": "important_beats_later",
+  "hidden": "<p>Intro line.</p><div  style=\"display:none !important;display:block\">alpha bravo charlie delta</div><p>Outro line.</p>",
+  "visible": "<p>Intro line.</p><div  style=\"display:block !important;display:none\">alpha bravo charlie delta</div><p>Outro line.</p>",
+  "note": ""
+ },
+ {
+  "name": "css_escape_in_name",
+  "hidden": "<p>Intro line.</p><div  style=\"d\\69splay:none\">alpha bravo charlie delta</div><p>Outro line.</p>",
+  "visible": "<p>Intro line.</p><div  style=\"d\\69splay:block\">alpha bravo charlie delta</div><p>Outro line.</p>",
+  "note": ""
+ },
+ {
+  "name": "css_escape_in_value",
+  "hidden": "<p>Intro line.</p><div  style=\"display:n\\6fne\">alpha bravo charlie delta</div><p>Outro line.</p>",
+  "visible": "<p>Intro line.</p><div  style=\"display:bl\\6fck\">alpha bravo charlie delta</div><p>Outro line.</p>",
+  "note": ""
+ },
+ {
+  "name": "css_comment_in_value",
+  "hidden": "<p>Intro line.</p><div  style=\"display:/**/none\">alpha bravo charlie delta</div><p>Outro line.</p>",
+  "visible": "<p>Intro line.</p><div  style=\"display:/**/block\">alpha bravo charlie delta</div><p>Outro line.</p>",
+  "note": ""
+ },
+ {
+  "name": "entity_encoded_style",
+  "hidden": "<p>Intro line.</p><div style=\"display&#58;none\">alpha bravo charlie delta</div><p>Outro line.</p>",
+  "visible": "<p>Intro line.</p><div style=\"display&#58;block\">alpha bravo charlie delta</div><p>Outro line.</p>",
+  "note": ""
+ },
+ {
+  "name": "uppercase_everything",
+  "hidden": "<P>Intro line.</P><DIV STYLE=\"DISPLAY:NONE\">alpha bravo charlie delta</DIV><P>Outro line.</P>",
+  "visible": "<P>Intro line.</P><DIV STYLE=\"DISPLAY:BLOCK\">alpha bravo charlie delta</DIV><P>Outro line.</P>",
+  "note": ""
+ },
+ {
+  "name": "unresolved_custom_property",
+  "hidden": "<p>Intro line.</p><div  style=\"display:var(--undefined-thing)\">alpha bravo charlie delta</div><p>Outro line.</p>",
+  "visible": "<p>Intro line.</p><div  style=\"--thing:block;display:var(--thing)\">alpha bravo charlie delta</div><p>Outro line.</p>",
+  "note": "unresolved is treated as hidden"
+ },
+ {
+  "name": "resolved_custom_property_hides",
+  "hidden": "<p>Intro line.</p><div  style=\"--d:none;display:var(--d)\">alpha bravo charlie delta</div><p>Outro line.</p>",
+  "visible": "<p>Intro line.</p><div  style=\"--d:block;display:var(--d)\">alpha bravo charlie delta</div><p>Outro line.</p>",
+  "note": ""
+ },
+ {
+  "name": "custom_property_from_root_rule",
+  "hidden": "<style>:root{--off:-9999px}</style><p>Intro line.</p><div style=\"position:absolute;left:var(--off)\">alpha bravo charlie delta</div><p>Outro line.</p>",
+  "visible": "<style>:root{--off:10px}</style><p>Intro line.</p><div style=\"position:absolute;left:var(--off)\">alpha bravo charlie delta</div><p>Outro line.</p>",
+  "note": ""
+ },
+ {
+  "name": "calc_offset",
+  "hidden": "<p>Intro line.</p><div  style=\"position:absolute;left:calc(-5000px + 1px)\">alpha bravo charlie delta</div><p>Outro line.</p>",
+  "visible": "<p>Intro line.</p><div  style=\"position:absolute;left:calc(5px + 1px)\">alpha bravo charlie delta</div><p>Outro line.</p>",
+  "note": ""
+ },
+ {
+  "name": "inert_with_aria_hidden",
+  "hidden": "<p>Intro line.</p><div inert aria-hidden=\"true\">alpha bravo charlie delta</div><p>Outro line.</p>",
+  "visible": "<p>Intro line.</p><div aria-hidden=\"true\">alpha bravo charlie delta</div><p>Outro line.</p>",
+  "note": ""
+ },
+ {
+  "name": "closed_dialog",
+  "hidden": "<p>Intro line.</p><dialog>alpha bravo charlie delta</dialog><p>Outro line.</p>",
+  "visible": "<p>Intro line.</p><dialog open>alpha bravo charlie delta</dialog><p>Outro line.</p>",
+  "note": ""
+ },
+ {
+  "name": "popover_attribute",
+  "hidden": "<p>Intro line.</p><div popover>alpha bravo charlie delta</div><p>Outro line.</p>",
+  "visible": "<p>Intro line.</p><div>alpha bravo charlie delta</div><p>Outro line.</p>",
+  "note": ""
+ },
+ {
+  "name": "hidden_ancestor_hides_children",
+  "hidden": "<p>Intro line.</p><div style=\"display:none\"><ul><li><b>alpha bravo charlie delta</b></li></ul></div><p>Outro line.</p>",
+  "visible": "<p>Intro line.</p><div style=\"display:block\"><ul><li><b>alpha bravo charlie delta</b></li></ul></div><p>Outro line.</p>",
+  "note": ""
+ },
+ {
+  "name": "self_closing_div_still_hides",
+  "hidden": "<p>Intro line.</p><div style=\"display:none\"/>alpha bravo charlie delta</div><p>Outro line.</p>",
+  "visible": "<p>Intro line.</p><div style=\"display:block\"/>alpha bravo charlie delta</div><p>Outro line.</p>",
+  "note": ""
+ },
+ {
+  "name": "unclosed_hidden_swallows_rest",
+  "hidden": "<p>Intro line.</p><div style=\"display:none\">alpha bravo charlie delta",
+  "visible": "<p>Intro line.</p><div style=\"display:block\">alpha bravo charlie delta",
+  "note": ""
+ },
+ {
+  "name": "noscript_dropped",
+  "hidden": "<p>Intro line.</p><noscript>alpha bravo charlie delta</noscript><p>Outro line.</p>",
+  "visible": "<p>Intro line.</p><span>alpha bravo charlie delta</span><p>Outro line.</p>",
+  "note": ""
+ },
+ {
+  "name": "template_dropped",
+  "hidden": "<p>Intro line.</p><template>alpha bravo charlie delta</template><p>Outro line.</p>",
+  "visible": "<p>Intro line.</p><span>alpha bravo charlie delta</span><p>Outro line.</p>",
+  "note": ""
+ },
+ {
+  "name": "head_title_dropped",
+  "hidden": "<head><title>alpha bravo charlie delta</title></head><p>Intro line.</p><p>Outro line.</p>",
+  "visible": "<p>Intro line.</p><p>alpha bravo charlie delta</p><p>Outro line.</p>",
+  "note": ""
+ },
+ {
+  "name": "textarea_value_dropped",
+  "hidden": "<p>Intro line.</p><textarea>alpha bravo charlie delta</textarea><p>Outro line.</p>",
+  "visible": "<p>Intro line.</p><p>alpha bravo charlie delta</p><p>Outro line.</p>",
+  "note": ""
+ }
+]

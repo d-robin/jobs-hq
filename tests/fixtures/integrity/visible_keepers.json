@@ -1,0 +1,42 @@
+[
+ {
+  "name": "aria_hidden_text_is_kept",
+  "html": "<p>Intro line.</p><div aria-hidden=\"true\">alpha bravo charlie delta</div>"
+ },
+ {
+  "name": "closed_details_kept",
+  "html": "<details><summary>More</summary>alpha bravo charlie delta</details>"
+ },
+ {
+  "name": "visibility_child_override",
+  "html": "<div style=\"visibility:hidden\"><span style=\"visibility:visible\">alpha bravo charlie delta</span></div>"
+ },
+ {
+  "name": "print_only_rule_ignored",
+  "html": "<style>@media print{.p{display:none}}</style><div class=\"p\">alpha bravo charlie delta</div>"
+ },
+ {
+  "name": "slide_in_percent_translate",
+  "html": "<div style=\"transform:translateX(-100%)\">alpha bravo charlie delta</div>"
+ },
+ {
+  "name": "unknown_class_named_like_nav",
+  "html": "<div class=\"article-body\">alpha bravo charlie delta</div>"
+ },
+ {
+  "name": "color_white_on_unknown_background",
+  "html": "<div style=\"color:white\">alpha bravo charlie delta</div>"
+ },
+ {
+  "name": "calc_font_size_ok",
+  "html": "<div style=\"font-size:calc(1rem + 2px)\">alpha bravo charlie delta</div>"
+ },
+ {
+  "name": "negative_margin_small",
+  "html": "<div style=\"margin-left:-20px\">alpha bravo charlie delta</div>"
+ },
+ {
+  "name": "opacity_visible",
+  "html": "<div style=\"opacity:.9\">alpha bravo charlie delta</div>"
+ }
+]
