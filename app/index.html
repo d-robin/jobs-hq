@@ -1960,10 +1960,15 @@ function v2pNext(a){
   }else if(st==="To apply"){
     k="Next step: apply";h=[a.fit?esc(a.fit):"",a.match!==""&&a.match!=null?"match "+(+a.match):""].filter(Boolean).join(" · ")||"Not scored";
     extra=a.match_why?`<div class="why">${esc(a.match_why)}</div>`:"";
+  }else if(st==="Offer"){
+    k="Offer";h="Congratulations on the offer!";
+    const su=(APP.app||{}).sponsor_url;let seen=false;try{seen=!!localStorage.getItem("hqThanksDone")}catch(e){}
+    if(su&&/^https:\/\//.test(su)&&!a.demo&&!seen)extra=`<div class="why thanks">If ${esc((APP.app&&APP.app.name)||"this app")} helped, you can <a href="${esc(su)}" target="_blank" rel="noopener" data-v2="thanks">say thanks</a>. <button type="button" class="btn sm" data-v2="thanks-x">Dismiss</button></div>`;
   }else return null;
   const el=document.createElement("div");el.className="v2np v2only"+(hot?" hot":"");
   el.innerHTML=`<div class="k">${k}</div><div class="h">${h}</div>${extra}${btns}`;
-  el.querySelectorAll(".why").forEach(w=>{w.title="Click to show all";w.onclick=()=>w.classList.toggle("open")});
+  el.querySelectorAll(".why:not(.thanks)").forEach(w=>{w.title="Click to show all";w.onclick=()=>w.classList.toggle("open")});
+  el.querySelectorAll("[data-v2=thanks],[data-v2=thanks-x]").forEach(b=>b.onclick=()=>{try{localStorage.setItem("hqThanksDone",new Date().toISOString())}catch(e){}const t=el.querySelector(".thanks");if(t)t.remove()});
   el.querySelectorAll("[data-v2=pack]").forEach(b=>b.onclick=()=>window.openPack&&window.openPack(a.id));
   el.querySelectorAll("[data-v2=thread]").forEach(b=>b.onclick=()=>v2pSetTab("thread"));
   return el;

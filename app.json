@@ -5,7 +5,8 @@
   "author": "Robin D",
   "author_url": "docs/about-the-author.md",
   "repo_url": "https://github.com/d-robin/jobs-hq",
-  "version": "0.2.0-dev",
+  "sponsor_url": "https://github.com/sponsors/d-robin",
+  "version": "0.2.0",
   "tour_version": 3,
   "features": {
     "ats_scan": {"default": true},

@@ -131,6 +131,10 @@ Provided under the MIT license "as is", without warranty of any kind.
 
 Issues and pull requests are welcome, especially from people in the middle of a job search: you know what hurts. Read [CONTRIBUTING.md](CONTRIBUTING.md) and the [code of conduct](CODE_OF_CONDUCT.md), and see the [roadmap](ROADMAP.md). Keep personal data out of issues and commits.
 
+## Support
+
+**Did it help you land a job?** Congratulations! Jobs HQ is free and always will be. If it made your search easier and you'd like to say thanks, you can [sponsor the project](https://github.com/sponsors/d-robin). A star, or an issue telling what worked for you, helps too.
+
 ## License
 
 MIT. See [LICENSE](LICENSE).

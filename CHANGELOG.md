@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- Sponsor button (GitHub Sponsors) and a Support section in the README.
+- When a job reaches Offer, its panel says congratulations and offers one "say thanks" link (dismiss it once and it never returns; demo jobs never show it). Set `sponsor_url` in `app.json` to point it elsewhere, or leave it empty to hide it.
+- `app.json` version is 0.2.0 (it still said 0.2.0-dev).
+
 ## 0.2.0 (2026-12-11)
 
 First public release. Includes everything listed under 0.1.0, which was never published on its own.
