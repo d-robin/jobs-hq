@@ -5,6 +5,8 @@
 - Sponsor button (GitHub Sponsors) and a Support section in the README.
 - When a job reaches Offer, its panel says congratulations and offers one "say thanks" link (dismiss it once and it never returns; demo jobs never show it). Set `sponsor_url` in `app.json` to point it elsewhere, or leave it empty to hide it.
 - `app.json` version is 0.2.0 (it still said 0.2.0-dev).
+- Security: links on jobs (posting, apply, portal) are kept only when they are http(s); the UI renders any other link inert, so a `javascript:` or `data:` link can no longer run in the app. Request bodies are capped at 16 MB. Every response sends `nosniff`, a basic Content-Security-Policy (no framing, no plugins) and `Referrer-Policy: no-referrer`.
+- README: a "See it all at a glance" section on what the screens show (interview strip, conversation per job, stage tabs, Interviews page, keyboard shortcuts, stats).
 
 ## 0.2.0 (2026-12-11)
 

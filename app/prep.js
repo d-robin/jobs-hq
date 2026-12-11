@@ -47,7 +47,7 @@ function openTerm(id,push=true){const e=P.g[id];if(!e)return;if(push&&GH.at(-1)!
     ${[...(e.types||[]),...kids].some(x=>P.g[x])?`<h4>Types of ${esc(e.term)}</h4><div class="gchips">${termChips([...(e.types||[]),...kids])}</div>`:""}
     ${(e.related||[]).some(x=>P.g[x])?`<h4>Related</h4><div class="gchips">${termChips(e.related)}</div>`:""}
     ${usedBy.length?`<h4>Also links here</h4><div class="gchips">${termChips(usedBy)}</div>`:""}
-    <div class="gft">${e.link?`<a class="btn sm" href="${esc(e.link)}" target="_blank" rel="noopener">${esc(e.link_label||"Read more")} \u2197</a>`:""}
+    <div class="gft">${e.link?`<a class="btn sm" href="${safeUrl(e.link)}" target="_blank" rel="noopener">${esc(e.link_label||"Read more")} \u2197</a>`:""}
       ${qs.length?`<button class="btn sm primary" id="gQuiz">Quiz me on this (${qs.length} question${qs.length===1?"":"s"})</button>`:""}</div>`;
   document.querySelector("#gpanel").classList.add("open");document.querySelector("#gscrim").classList.add("open");box.scrollTop=0;if(!GH.ret)GH.ret=document.activeElement;box.focus({preventScroll:true});
   const b=box.querySelector("#gBack");if(b)b.onclick=()=>{GH.pop();openTerm(GH.at(-1),false)};
@@ -208,7 +208,7 @@ function lesson(id){const t=P.tracks.find(x=>x.id===id);Q=null;
   pe("#prepStage").innerHTML=`<div class="pnav"><button class="btn sm" id="pBack">← All areas</button><h2>${t.icon} ${esc(t.name)}</h2></div>
   <div class="plesson">${t.lesson.map(([h,b,lv],i)=>`<div class="card pcard"><div class="pnum">${i+1}</div><div><h3>${esc(h)} <span class="chip plv plv${lv||1}">${LV[lv||1]}</span></h3><p>${gl(b)}</p></div></div>`).join("")}</div>
   <div class="pnav"><button class="btn primary" id="pGo">I've read it: quiz me (10)</button><button class="btn" id="pGoT">\u23f1\ufe0f Timed version</button>${[1,2,3].filter(l=>t.questions.some(q=>q.lv===l)).map(l=>`<button class="btn sm" data-tier="${id}:${l}">${LV[l]} only</button>`).join("")}</div>
-  ${t.coach?`<div class="help plsrc">AI-written study material: check facts before relying on it.${(t.sources||[]).length?`<ul>${t.sources.filter(x=>/^https?:/i.test(x.url||"")).map(x=>`<li><a href="${esc(x.url)}" target="_blank" rel="noopener">${esc(x.title||x.url)} \u2197</a></li>`).join("")}</ul>`:""}</div>`:""}`;
+  ${t.coach?`<div class="help plsrc">AI-written study material: check facts before relying on it.${(t.sources||[]).length?`<ul>${t.sources.filter(x=>/^https?:/i.test(x.url||"")).map(x=>`<li><a href="${safeUrl(x.url)}" target="_blank" rel="noopener">${esc(x.title||x.url)} \u2197</a></li>`).join("")}</ul>`:""}</div>`:""}`;
   document.querySelectorAll("#v-prep [data-tier]").forEach(b=>b.onclick=()=>{const [x,lv]=b.dataset.tier.split(":");quizTrack(x,0,+lv)});
   pe("#pBack").onclick=home;pe("#pGo").onclick=()=>quizTrack(id);pe("#pGoT").onclick=()=>quizTrack(id,420);window.scrollTo(0,0)}
 
@@ -333,7 +333,7 @@ function secBody(x){return `${x.text?`<p>${gl(x.text)}</p>`:""}
     ${x.table?secTable(x.table):""}
     ${x.say?`<div class="pksay"><b>Say it like this</b><p>${esc(x.say)}</p></div>`:""}
     ${x.avoid?`<div class="pkavoid"><b>Don't</b><p>${esc(x.avoid)}</p></div>`:""}
-    ${x.links?`<div class="pklinks">${x.links.map(l=>`<a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.label)} ↗</a>`).join("")}</div>`:""}`}
+    ${x.links?`<div class="pklinks">${x.links.map(l=>`<a href="${safeUrl(l.url)}" target="_blank" rel="noopener">${esc(l.label)} ↗</a>`).join("")}</div>`:""}`}
 // short cells read fine as a table; long prose cells (the "filters" or "gaps" style) read better as one card per row
 function secTable(t){const long=t.rows.some(rw=>rw.slice(1).some(c=>String(c).length>60));
   if(!long)return `<div class="prtab"><table><thead><tr>${t.cols.map(c=>`<th>${esc(c)}</th>`).join("")}</tr></thead><tbody>${t.rows.map(rw=>`<tr>${rw.map((c,i)=>i?`<td>${gl(c)}</td>`:`<th scope="row">${gl(c)}</th>`).join("")}</tr>`).join("")}</tbody></table></div>`;

@@ -32,6 +32,15 @@ I was applying to a lot of jobs at once and lost track of which interview was wh
 - **Never dig through your mailbox again.** The optional mail sweep reads your inbox (read-only) and files recruiter replies and interview invites under the right job, so each job has its own conversation thread.
 - **Today view.** Upcoming interviews, follow-ups that are due and what changed recently, at a glance.
 
+### See it all at a glance
+- **Your next interviews, always on top.** A strip above every page shows each upcoming interview with a countdown ("in 2 days"). One click adds it to Google Calendar, Outlook or any calendar app (.ics); another opens the job.
+- **Every email conversation inside its job.** Open a job and its Thread tab shows the whole conversation in order, with a link back to each original message. Long threads have a search box.
+- **A job panel that follows the stage.** Tabs for Overview, Apply, Interview, Thread and Notes. A job you are interviewing for opens on Interview, with the next step on top ("Tue, Dec 15 2:00 PM with Maya Chen"). Click any value to edit it; unsaved edits are never lost.
+- **An Interviews page.** Coming up and past rounds, a **Join** link found in the invite email, the prep kit, the conversation and the people you met, with a LinkedIn search for each.
+- **"Last activity" that tells you what happened**, not just when: an email arrived, the status changed, you applied.
+- **Fast by keyboard.** `j`/`k` to move, `Enter` to open, `o` to open the posting, `a` to mark applied, `s` to skip, `Ctrl/Cmd+K` to search. Select several rows to change them at once.
+- **Stats**: step-to-step conversion through your pipeline, the gaps behind rejections, and the industries you applied to. Light and dark mode follow your system.
+
 ### Start from the resumes you already have
 - **Upload every resume you have**, old and new (PDF, Word, text). Jobs HQ reads them and, with your AI or by hand, builds one career history.
 - **Every claim is traced.** Each achievement cites the file and line it came from, and numbers that do not match your resume are flagged. Nothing gets invented quietly.

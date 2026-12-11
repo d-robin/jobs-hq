@@ -1329,7 +1329,9 @@ function applyConfig(){
 }
 let CFG_OK=false;
 async function loadConfig(){try{const r=await fetch("/api/config");if(r.ok){APP=await r.json();CFG_OK=true}}catch(e){}applyConfig()}
-const $=s=>document.querySelector(s), esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const $=s=>document.querySelector(s), esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+// links built from data (postings, mail, scans) open only when they are web, mail or same-app links; anything else (javascript:, data:) becomes inert
+const okUrl=u=>/^(https?:\/\/|mailto:|\/(?!\/)|#)/i.test(String(u??"").trim()), safeUrl=u=>okUrl(u)?esc(String(u).trim()):"#";
 const today=()=>new Date().toLocaleDateString("en-CA",{timeZone:TZ});
 function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("show");clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove("show"),3200)}
 async function api(m,u,b){const r=await fetch(u,{method:m,headers:{"Content-Type":"application/json"},body:b?JSON.stringify(b):undefined});const j=await r.json();if(!r.ok)throw new Error(j.error||r.status);if(j.warning)toast(j.warning);return j}
@@ -1393,7 +1395,7 @@ function threadHTML(a){
         <div class="snip">${esc(m.subject?m.subject+" \u00b7 ":"")}${esc(snip)}</div></summary>
       ${m.subject?`<div class="ms">${esc(m.subject)}</div>`:""}
       <div class="mb">${esc(body)}</div>
-      <a class="glink" href="${esc(m.url)}" target="_blank" rel="noopener">Open in Gmail \u2197</a>
+      <a class="glink" href="${safeUrl(m.url)}" target="_blank" rel="noopener">Open in Gmail \u2197</a>
     </details>`}).join("")+`</div>`}
 const lastMsg=a=>a.thread_last||(a.thread||[]).filter(m=>m.ts).slice(-1)[0];
 const floor=()=>+((window.APP&&APP.settings&&APP.settings.salary_floor)||0); // your minimum, set in Settings > General (0 = off)
@@ -1453,7 +1455,7 @@ function coPanel(a){const c=coOf(a);if(!c)return"";
    <div class="cogrid">${[["HQ",c.hq],["Employees",c.headcount],["Revenue",c.revenue],["Industry",c.industry],["Founded",c.founded],["Indeed rating",c.rating?`\u2605 ${c.rating} / 5`:""]].filter(x=>x[1]).map(([k,v])=>`<span class="k">${k}</span><span>${esc(String(v))}</span>`).join("")}
    ${locs.length?`<span class="k">Other locations</span><span>${esc(locs.join("; "))}</span>`:""}</div>
    ${c.note?`<div class="help" style="margin-top:4px">${esc(c.note)}</div>`:""}
-   <div class="rowacts">${c.website?`<a class="iconbtn" href="${esc(c.website)}" target="_blank" rel="noopener">Website \u2197</a>`:""}${c.indeed_url?`<a class="iconbtn" href="${esc(c.indeed_url)}" target="_blank" rel="noopener">Indeed reviews \u2197</a>`:""}</div></div>`}
+   <div class="rowacts">${c.website?`<a class="iconbtn" href="${safeUrl(c.website)}" target="_blank" rel="noopener">Website \u2197</a>`:""}${c.indeed_url?`<a class="iconbtn" href="${safeUrl(c.indeed_url)}" target="_blank" rel="noopener">Indeed reviews \u2197</a>`:""}</div></div>`}
 const FIT_RANK={"STRONG":5,"Worth it+":4.5,"Worth it":4,"Middling":3,"Uncertain":3,"Stretch":2,"Not fit":1.5,"SKIP":1,"BLOCKED":0};
 const FIT_MIN=[["STRONG",5],["Worth it+",4],["Middling+",3],["Stretch+",2]];
 const MATCH_MIN=[["70+",70],["50+",50],["30+",30],["Not scored",-1]];
@@ -1588,7 +1590,7 @@ function renderInterviews(){
   el.querySelectorAll(".ivcal:not(.ivpack)").forEach(b=>b.onclick=e=>{e.stopPropagation();const m=$("#ivmenu");
     if(!m.hidden&&m.dataset.id===b.dataset.cal){m.hidden=true;return}
     const x=allInterviews().find(r=>r.k===b.dataset.cal),c=calLinks(x.a,x.e),r=b.getBoundingClientRect();
-    m.dataset.id=b.dataset.cal;m.innerHTML=`<a href="${esc(c.google)}" target="_blank" rel="noopener">Google Calendar</a><a href="${esc(c.outlook)}" target="_blank" rel="noopener">Outlook.com</a><a href="${c.ics}" download="interview-${x.a.id}.ics">Apple / Outlook desktop (.ics)</a>`;
+    m.dataset.id=b.dataset.cal;m.innerHTML=`<a href="${safeUrl(c.google)}" target="_blank" rel="noopener">Google Calendar</a><a href="${safeUrl(c.outlook)}" target="_blank" rel="noopener">Outlook.com</a><a href="${c.ics}" download="interview-${x.a.id}.ics">Apple / Outlook desktop (.ics)</a>`;
     m.style.left=Math.min(r.left,innerWidth-230)+"px";m.style.top=(r.bottom+4)+"px";m.hidden=false})}
 document.addEventListener("click",e=>{const m=$("#ivmenu");if(m&&!m.hidden&&!e.target.closest("#ivmenu,.ivcal"))m.hidden=true;
   if(IV_OPEN.size&&e.target.isConnected&&!e.target.closest?.("#ivstrip")){IV_OPEN.clear();renderInterviews()}}); // expanded past chips fold back when you click away
@@ -1615,7 +1617,7 @@ function renderIvTab(){const now=Date.now(),all=allInterviews(),up=all.filter(x=
   const need=[...new Set(up.map(x=>x.a).filter(a=>!a.thread&&!IV_FULL.has(a.id)))];
   need.forEach(a=>{IV_FULL.add(a.id);api("GET","/api/applications/"+a.id).then(f=>{Object.assign(a,f);if(document.querySelector("#v-interviews.on"))renderIvTab()}).catch(()=>{})});
   $("#ivTab").querySelectorAll("[data-ivcal]").forEach(b=>b.onclick=e=>{e.preventDefault();const x=allInterviews().find(r=>r.k===b.dataset.ivcal);if(!x)return;
-    const c=calLinks(x.a,x.e),box=b.nextElementSibling;box.hidden=!box.hidden;box.innerHTML=`<a href="${esc(c.google)}" target="_blank" rel="noopener">Google</a><a href="${esc(c.outlook)}" target="_blank" rel="noopener">Outlook.com</a><a href="${c.ics}" download="interview-${x.a.id}.ics">.ics</a>`});
+    const c=calLinks(x.a,x.e),box=b.nextElementSibling;box.hidden=!box.hidden;box.innerHTML=`<a href="${safeUrl(c.google)}" target="_blank" rel="noopener">Google</a><a href="${safeUrl(c.outlook)}" target="_blank" rel="noopener">Outlook.com</a><a href="${c.ics}" download="interview-${x.a.id}.ics">.ics</a>`});
   $("#ivTab").querySelectorAll(".ivjob").forEach(n=>n.onclick=e=>{e.preventDefault();const a=S.applications.find(r=>r.id===+n.dataset.id);if(a)openDrawer(a)});
   $("#ivTab").querySelectorAll(".ivnote").forEach(t=>t.onchange=async()=>{const [id,at]=[+t.dataset.k.split("|")[0],t.dataset.k.slice(t.dataset.k.indexOf("|")+1)],a=S.applications.find(r=>r.id===id);
     const L=ivList(a);const e=L.find(x=>x.at===at);if(!e)return;e.notes=t.value.trim();
@@ -1635,13 +1637,13 @@ function ivPeople(w){ // "Maya Chen (Engineering Manager)" -> ["Maya Chen"]
   return [...new Set([...String(w||"").matchAll(/([A-Z][a-zA-Z'\-]+(?:\s+[A-Z][a-zA-Z'\-]+){1,2})\s*\(/g)].map(m=>m[1].replace(/^(?:(?:[A-Z]{1,4}|Mon|Tue|Wed|Thu|Fri|Sat|Sun|Then|With|And)\s+)+/,"")).filter(n=>/\s/.test(n)))]}
 function ivActs(x,st){const a=x.a,L=[],n=a.thread_n??(a.thread||[]).length,r=resumeFor(a.variant),na=a.answers_n??(a.answers||[]).length;
   const j=st!=="past"?ivJoin(x):null;
-  if(j)L.push(`<a class="iconbtn ivgo-hot" href="${esc(j.url)}" target="_blank" rel="noopener" title="From ${esc(j.src)}">Join${j.weak?" ?":""} ↗</a>`);
+  if(j)L.push(`<a class="iconbtn ivgo-hot" href="${safeUrl(j.url)}" target="_blank" rel="noopener" title="From ${esc(j.src)}">Join${j.weak?" ?":""} ↗</a>`);
   if(IV_PACKS.has(a.id))L.push(`<a href="#" class="iconbtn${st!=="past"?" ivgo-hot":""}" data-ivgo="${a.id}:pack">🎯 Prep pack</a>`);
   if(n||lastMsg(a))L.push(`<a href="#" class="iconbtn" data-ivgo="${a.id}:thread" title="Open the email conversation">✉ Conversation${n?" "+n:""}</a>`);
   if(na)L.push(`<a href="#" class="iconbtn" data-ivgo="${a.id}:answers" title="What you wrote on the application">Answers ${na}</a>`);
   L.push(`<a href="#" class="iconbtn" data-ivgo="${a.id}:notes">Notes</a>`);
   if(st==="upcoming")L.push(`<a href="#" class="iconbtn" data-ivcal="${esc(x.k)}">📅 Calendar</a><span class="ivcalbox" hidden></span>`);
-  if(a.url)L.push(`<a class="iconbtn" href="${esc(a.url)}" target="_blank" rel="noopener">Posting ↗</a>`);
+  if(a.url)L.push(`<a class="iconbtn" href="${safeUrl(a.url)}" target="_blank" rel="noopener">Posting ↗</a>`);
   if(r&&r.pdf_path)L.push(`<a class="iconbtn" href="/files/${esc(r.pdf_path)}" target="_blank" rel="noopener" title="The resume you sent them">Resume sent ↗</a>`);
   for(const p of ivPeople(x.e.with))L.push(`<a class="iconbtn" href="https://www.linkedin.com/search/results/people/?keywords=${encodeURIComponent(p+" "+ivCo(a))}" target="_blank" rel="noopener" title="Search LinkedIn for ${esc(p)} at ${esc(ivCo(a))}">in ${esc(p)} ↗</a>`);
   const prev=ivList(a).filter(e=>e.notes&&ivWhen(e.at)&&ivWhen(e.at)<x.d).sort((p,q)=>ivWhen(q.at)-ivWhen(p.at))[0];
@@ -1704,7 +1706,7 @@ document.addEventListener("keydown",e=>{if(e.metaKey||e.ctrlKey||e.altKey||cur||
   if(k==="j"||k==="k"){if(!ROW_IDS.length)return;e.preventDefault();KCUR=ROW_IDS[Math.max(0,Math.min(ROW_IDS.length-1,i<0?0:i+(k==="j"?1:-1)))];paintSel();
     document.querySelector(`#tbl tbody tr[data-id="${KCUR}"]`)?.scrollIntoView({block:"nearest"});return}
   if(!a)return;
-  if(k==="o"){e.preventDefault();if(a.url)window.open(a.url,"_blank");const rv=resumeFor(a.variant);if(rv&&rv.pdf_abs)copyText(rv.pdf_abs).then(()=>toast("Resume path copied"))}
+  if(k==="o"){e.preventDefault();if(a.url&&okUrl(a.url))window.open(a.url,"_blank","noopener");const rv=resumeFor(a.variant);if(rv&&rv.pdf_abs)copyText(rv.pdf_abs).then(()=>toast("Resume path copied"))}
   else if(k==="a"){e.preventDefault();setStatus(a,"Applied")}
   else if(k==="s"){e.preventDefault();dropAsk(a,"Skipped",document.querySelector(`#tbl tbody tr[data-id="${a.id}"]`)||document.body)}
   else if(k==="Enter"){e.preventDefault();openDrawer(a)}});
@@ -1778,7 +1780,7 @@ function renderTable(){
     return `<tr data-id="${a.id}" draggable="true"${v2tt(a)} class="${cur&&cur.id===a.id?"sel":""}${MSEL.has(a.id)?" msel":""}">
     <td class="c-id"><span class="jid" data-jid="${a.id}" title="Job #${a.id}. Click to copy">#${a.id}</span></td>
     <td class="role c-role"><div class="co"><span class="jid jid-m" data-jid="${a.id}">#${a.id}</span>${esc(a.company)} ${originChip(a)}${srcChip(a)} ${due&&v2on()?`<span class="v2due" title="Follow-up due ${esc(a.follow_up)}">${esc(a.follow_up)}</span>`:""}<span class="dt">${esc(a.discussed)}${a.follow_up?` \u00b7 <span class="${due?"due":""}">follow up ${esc(a.follow_up)}</span>`:""}</span></div><div class="sub">${esc(a.role)} ${trkChip(a)}${lvlChip(a)} ${kitChip(a)}</div>${domainOf(a)?`<div class="domain">${esc(domainOf(a))}</div>`:""}${coLine(a)}
-      ${a.url||a.apply_url||a.portal_url||(a.emails&&a.emails.length)||lastMsg(a)?`<div class="rowacts">${lastMsg(a)?`<span class="iconbtn mail" data-open="${a.id}" title="Open conversation">\u2709 ${a.thread_n??(a.thread||[]).length} \u00b7 ${esc((KIND[lastMsg(a).kind]||KIND.other)[0])} ${esc((lastMsg(a).date||"").slice(5,10))}</span>`:a.emails&&a.emails.length?`<a class="iconbtn mail" href="${esc(a.emails[0].url)}" target="_blank" rel="noopener" data-stop title="${esc(a.emails.map(e=>e.date+"  "+e.label).join("\n"))}">\u2709 ${esc(a.emails[0].label)} \u2197</a>`:""}${a.url?`<a class="iconbtn" href="${esc(a.url)}" target="_blank" rel="noopener" data-stop>Posting \u2197</a>`:""}${a.apply_url&&a.apply_url!==a.url?`<a class="iconbtn" href="${esc(a.apply_url)}" target="_blank" rel="noopener" data-stop>Apply page \u2197</a>`:""}${a.portal_url?`<a class="iconbtn" href="${esc(a.portal_url)}" target="_blank" rel="noopener" data-stop title="Candidate home: check your application status">Status portal \u2197</a>`:""}</div>`:""}</td>
+      ${a.url||a.apply_url||a.portal_url||(a.emails&&a.emails.length)||lastMsg(a)?`<div class="rowacts">${lastMsg(a)?`<span class="iconbtn mail" data-open="${a.id}" title="Open conversation">\u2709 ${a.thread_n??(a.thread||[]).length} \u00b7 ${esc((KIND[lastMsg(a).kind]||KIND.other)[0])} ${esc((lastMsg(a).date||"").slice(5,10))}</span>`:a.emails&&a.emails.length?`<a class="iconbtn mail" href="${safeUrl(a.emails[0].url)}" target="_blank" rel="noopener" data-stop title="${esc(a.emails.map(e=>e.date+"  "+e.label).join("\n"))}">\u2709 ${esc(a.emails[0].label)} \u2197</a>`:""}${a.url?`<a class="iconbtn" href="${safeUrl(a.url)}" target="_blank" rel="noopener" data-stop>Posting \u2197</a>`:""}${a.apply_url&&a.apply_url!==a.url?`<a class="iconbtn" href="${safeUrl(a.apply_url)}" target="_blank" rel="noopener" data-stop>Apply page \u2197</a>`:""}${a.portal_url?`<a class="iconbtn" href="${safeUrl(a.portal_url)}" target="_blank" rel="noopener" data-stop title="Candidate home: check your application status">Status portal \u2197</a>`:""}</div>`:""}</td>
     <td class="c-upd">${a.last_activity?`<div class="upd ${Date.now()-toDate(a.last_activity)<864e5?"fresh":""}" title="${esc(fmtT(a.last_activity))}"><b>${esc(relDay(a.last_activity))}</b><span>${esc(a.last_activity_label||"")}</span></div>`:""}</td>
     <td class="c-match">${matchCell(a)}</td>
     <td class="c-res"><div class="rescell">${chip(a.variant,{})}${resumeFor(a.variant)?`<button class="iconbtn" data-copy="${esc(resumeFor(a.variant).pdf_abs)}" title="Copy the PDF's local path for upload dialogs">Copy path</button><a class="iconbtn" href="/files/${resumeFor(a.variant).pdf_path}" target="_blank" data-stop>PDF</a>`:""}</div></td><td class="c-fit">${a.fit?`<span class="chip clk ${FIT_C[a.fit]||""}" data-fit="${esc(a.fit)}" title="Show ${esc(a.fit)} or better">${esc(a.fit)}</span>`:""}</td>
@@ -1820,10 +1822,10 @@ function v2tt(a){if(!v2on())return"";const t=[],c=coOf(a),lv=(LEVELS.find(l=>l[0
   return ` title="${esc(t.filter(Boolean).join("\n"))}"`}
 function v2acts(a){if(!v2on())return"";const rv=resumeFor(a.variant),m=lastMsg(a),L=[];
   if(m)L.push(`<span class="iconbtn" data-open="${a.id}" title="Open conversation (${a.thread_n??(a.thread||[]).length} emails)">✉ ${a.thread_n??(a.thread||[]).length}</span>`);
-  else if(a.emails&&a.emails.length)L.push(`<a class="iconbtn" href="${esc(a.emails[0].url)}" target="_blank" rel="noopener" data-stop title="${esc(a.emails.map(e=>e.date+"  "+e.label).join("\n"))}">✉ ↗</a>`);
-  if(a.url)L.push(`<a class="iconbtn" href="${esc(a.url)}" target="_blank" rel="noopener" data-stop title="Open posting">Posting ↗</a>`);
-  if(a.apply_url&&a.apply_url!==a.url)L.push(`<a class="iconbtn" href="${esc(a.apply_url)}" target="_blank" rel="noopener" data-stop title="Open apply page">Apply ↗</a>`);
-  if(a.portal_url)L.push(`<a class="iconbtn" href="${esc(a.portal_url)}" target="_blank" rel="noopener" data-stop title="Candidate home: check your application status">Portal ↗</a>`);
+  else if(a.emails&&a.emails.length)L.push(`<a class="iconbtn" href="${safeUrl(a.emails[0].url)}" target="_blank" rel="noopener" data-stop title="${esc(a.emails.map(e=>e.date+"  "+e.label).join("\n"))}">✉ ↗</a>`);
+  if(a.url)L.push(`<a class="iconbtn" href="${safeUrl(a.url)}" target="_blank" rel="noopener" data-stop title="Open posting">Posting ↗</a>`);
+  if(a.apply_url&&a.apply_url!==a.url)L.push(`<a class="iconbtn" href="${safeUrl(a.apply_url)}" target="_blank" rel="noopener" data-stop title="Open apply page">Apply ↗</a>`);
+  if(a.portal_url)L.push(`<a class="iconbtn" href="${safeUrl(a.portal_url)}" target="_blank" rel="noopener" data-stop title="Candidate home: check your application status">Portal ↗</a>`);
   if(rv)L.push(`<button class="iconbtn" data-copy="${esc(rv.pdf_abs)}" title="Copy resume path (${esc(rv.name)}) for upload dialogs">Copy path</button><a class="iconbtn" href="/files/${rv.pdf_path}" target="_blank" data-stop title="Open ${esc(rv.name)} PDF">PDF</a>`);
   L.push(`<button class="iconbtn" data-v2drawer title="Open details">Open</button>`);
   return `<span class="v2acts">${L.join("")}</span>`}
@@ -1896,7 +1898,7 @@ function renderDrawer(a){
     +(a?`<div class="full reqpanel pprep"><div class="aq"><label style="margin:0">Prep for this job</label><span class="help">a test built from this job's requirements, scored by area</span><span style="flex:1"></span><button type="button" class="btn sm primary" onclick="closeDrawer();prepForJob(${a.id})">Start prep</button></div></div>`:"")
     +(a?reqPanel(a):"")
     +(a?coPanel(a):"")
-    +(a&&a.emails&&a.emails.length&&!(a.thread||[]).length?`<div class="full"><label>Emails</label><div class="emails">${a.emails.map(e=>`<a href="${esc(e.url)}" target="_blank" rel="noopener"><span class="d">${esc(e.date)}</span>${esc(e.label)} \u2197</a>`).join("")}</div></div>`:"")
+    +(a&&a.emails&&a.emails.length&&!(a.thread||[]).length?`<div class="full"><label>Emails</label><div class="emails">${a.emails.map(e=>`<a href="${safeUrl(e.url)}" target="_blank" rel="noopener"><span class="d">${esc(e.date)}</span>${esc(e.label)} \u2197</a>`).join("")}</div></div>`:"")
     +(a&&(a.posting_key||a.posting_id)?`<div class="full posting"><details id="pdet"><summary>Full posting (cached ${""})</summary><div class="desc">Loading...</div></details></div>`:"");
   wireCopy($("#dForm"));
   const pd=$("#pdet");if(pd)pd.addEventListener("toggle",async()=>{if(!pd.open||pd.dataset.l)return;pd.dataset.l=1;
@@ -1963,7 +1965,7 @@ function v2pNext(a){
   }else if(st==="Offer"){
     k="Offer";h="Congratulations on the offer!";
     const su=(APP.app||{}).sponsor_url;let seen=false;try{seen=!!localStorage.getItem("hqThanksDone")}catch(e){}
-    if(su&&/^https:\/\//.test(su)&&!a.demo&&!seen)extra=`<div class="why thanks">If ${esc((APP.app&&APP.app.name)||"this app")} helped, you can <a href="${esc(su)}" target="_blank" rel="noopener" data-v2="thanks">say thanks</a>. <button type="button" class="btn sm" data-v2="thanks-x">Dismiss</button></div>`;
+    if(su&&/^https:\/\//.test(su)&&!a.demo&&!seen)extra=`<div class="why thanks">If ${esc((APP.app&&APP.app.name)||"this app")} helped, you can <a href="${safeUrl(su)}" target="_blank" rel="noopener" data-v2="thanks">say thanks</a>. <button type="button" class="btn sm" data-v2="thanks-x">Dismiss</button></div>`;
   }else return null;
   const el=document.createElement("div");el.className="v2np v2only"+(hot?" hot":"");
   el.innerHTML=`<div class="k">${k}</div><div class="h">${h}</div>${extra}${btns}`;
@@ -2218,7 +2220,7 @@ function renderBatch(){
     <td><b style="font-weight:600">${esc(r.verdict||"")}</b>${r.skip_reason?`<div class="help">${esc(r.skip_reason)}</div>`:""}${r.my_reason?`<div class="help"><b>You:</b> ${esc(r.my_reason)}</div>`:""}</td>
     <td>${r.fit?esc(r.fit):""}${r.match!==""&&r.match!=null?` <b>${esc(String(r.match))}</b>`:""}</td>
     <td>${esc(r.resume||"")}</td>
-    <td><a href="${esc(r.link)}" target="_blank" rel="noopener">${esc(r.title)}</a><div class="help">${r.company?`<b>${esc(r.company)}</b> · `:""}${esc(r.key)}${r.dept?` · ${esc(r.dept)}`:""}${r.level?` · ${esc(r.level)}`:""}${r.roletype?` · ${esc(r.roletype)}`:""}</div></td>
+    <td><a href="${safeUrl(r.link)}" target="_blank" rel="noopener">${esc(r.title)}</a><div class="help">${r.company?`<b>${esc(r.company)}</b> · `:""}${esc(r.key)}${r.dept?` · ${esc(r.dept)}`:""}${r.level?` · ${esc(r.level)}`:""}${r.roletype?` · ${esc(r.roletype)}`:""}</div></td>
     <td>${esc(rvCountry(r))}</td>
     <td style="white-space:nowrap">${esc(r.pay||"")}</td><td style="white-space:nowrap">${esc(r.posted||"")}</td>
     <td class="rd"><div class="clamp">${esc(r.reading||"")}</div></td><td class="gp"><div class="clamp">${esc(r.gaps||"")}</div></td>
@@ -2367,7 +2369,7 @@ async function loadSystem(){
 // inbox
 async function loadSweep(){if(!featOn("imap_sweep"))return;const st=await api("GET","/api/sweep");renderSweepLog(st.log||[]);watchSweep().catch(()=>{});const L=(st.log||[])[0];const U=st.unmatched||[];
   $("#sweepBox").innerHTML=(L?`Last sweep <b>${esc(fmtT(L.run))}</b>: ${L.threads} threads read, ${L.filed} emails filed${L.status_changes&&L.status_changes.length?`, status changes: ${esc(L.status_changes.join("; "))}`:""}.`:"No sweep has run yet.")
-   +(U.length?`<div style="margin-top:8px"><b>Needs review (${U.length})</b>: emails the sweep could not match to a job. Open the email link, then update the job by hand or let an AI agent resolve them.</div>`+U.map(u=>`<div class="msg in" style="max-width:100%;margin-top:6px"><div class="mh"><b>${esc(u.name||u.from)}</b><span class="md">${esc(u.date)}</span><a href="${esc(u.url)}" target="_blank" rel="noopener">\u2197</a></div><div class="ms">${esc(u.subject)}</div><div class="help swwhy" title="${esc(u.why)}">${esc(u.why)}</div></div>`).join(""):"")}
+   +(U.length?`<div style="margin-top:8px"><b>Needs review (${U.length})</b>: emails the sweep could not match to a job. Open the email link, then update the job by hand or let an AI agent resolve them.</div>`+U.map(u=>`<div class="msg in" style="max-width:100%;margin-top:6px"><div class="mh"><b>${esc(u.name||u.from)}</b><span class="md">${esc(u.date)}</span><a href="${safeUrl(u.url)}" target="_blank" rel="noopener">\u2197</a></div><div class="ms">${esc(u.subject)}</div><div class="help swwhy" title="${esc(u.why)}">${esc(u.why)}</div></div>`).join(""):"")}
 function renderSweepLog(log){
   $("#sweepLog").innerHTML=log.length?`<div style="overflow-x:auto"><table class="swtab"><thead><tr><th>When</th><th>Started by</th><th>Since</th><th style="text-align:right">Threads</th><th style="text-align:right">Filed</th><th style="text-align:right">Review</th><th>Status changes</th></tr></thead><tbody>`
    +log.map(x=>`<tr><td title="${esc(x.run)}">${esc(fmtT(x.run))}</td><td><span class="swtag">${esc({button:"Button",schedule:"Schedule",manual:"Manual"}[x.by]||"Manual")}</span> <span class="swtag">IMAP</span></td><td>${esc(x.since||"")}</td><td class="n">${x.threads??""}</td><td class="n">${x.filed??""}</td><td class="n">${x.unmatched??""}</td><td>${esc((x.status_changes||[]).join("; "))||'<span style="color:var(--muted)">None</span>'}</td></tr>`).join("")
@@ -2419,7 +2421,7 @@ async function loadAbout(){const el=$("#aboutTab");
     </div><aside>
       <div class="card abside"><h3 class="abh">Skills by area</h3>${A.skills.map(([k,l])=>`<div class="abk">${esc(k)}</div>${chips(l)}`).join("")}</div>
       <div class="card abside"><h3 class="abh">Built hands-on</h3>${A.handson.map(([k,v])=>`<div class="abk">${esc(k)}</div><p>${esc(v)}</p>`).join("")}</div>
-      <div class="card abside"><h3 class="abh">Public work</h3>${A.public.map(([u,v])=>`<p><a href="${esc(u)}" target="_blank" rel="noopener">${esc(u.replace(/^https?:\/\/(www\.)?/,""))} ↗</a><br>${esc(v)}</p>`).join("")}</div>
+      <div class="card abside"><h3 class="abh">Public work</h3>${A.public.map(([u,v])=>`<p><a href="${safeUrl(u)}" target="_blank" rel="noopener">${esc(u.replace(/^https?:\/\/(www\.)?/,""))} ↗</a><br>${esc(v)}</p>`).join("")}</div>
       <div class="card abside abnever"><h3 class="abh">Never claim</h3><p class="help">Gaps: say so plainly if a role needs them.</p>${chips(A.never)}</div>
     </aside></div><p class="help">${esc(A.source)} Updated ${esc(A.updated)}.</p>`}
 // tabs
@@ -2488,7 +2490,7 @@ document.getElementById("v2brand")?.addEventListener("click",e=>{e.preventDefaul
 // ===== Job panel, Thread tab: people you've interviewed with (notes + LinkedIn) and an email search =====
 function peopleHTML(a){const L=ivList(a).filter(e=>ivWhen(e.at)).sort((x,y)=>ivWhen(y.at)-ivWhen(x.at));if(!L.length)return"";const now=Date.now();
   return `<div class="ppl"><div class="pplh">People you've met <span class="help">${L.length} round${L.length===1?"":"s"}</span></div>`+L.map(e=>{const d=ivWhen(e.at),up=d>now,names=ivPeople(e.with),pp=e.people||{};
-    const who=names.length?names.map(n=>{const u=pp[n];return `<span class="pplp"><b>${esc(n)}</b> <a class="iconbtn" href="${esc(u||"https://www.linkedin.com/search/results/people/?keywords="+encodeURIComponent(n+" "+ivCo(a)))}" target="_blank" rel="noopener" title="${u?"Saved LinkedIn profile":"Search LinkedIn"}">${u?"in ↗":"in search ↗"}</a><button type="button" class="pplset" data-at="${esc(e.at)}" data-n="${esc(n)}" title="${u?"Change":"Save"} the LinkedIn profile URL">${u?"edit":"+ link"}</button></span>`}).join(""):`<span class="help">${esc((e.with||"").split(",")[0]||"No name logged")}</span>`;
+    const who=names.length?names.map(n=>{const u=pp[n];return `<span class="pplp"><b>${esc(n)}</b> <a class="iconbtn" href="${safeUrl(u||"https://www.linkedin.com/search/results/people/?keywords="+encodeURIComponent(n+" "+ivCo(a)))}" target="_blank" rel="noopener" title="${u?"Saved LinkedIn profile":"Search LinkedIn"}">${u?"in ↗":"in search ↗"}</a><button type="button" class="pplset" data-at="${esc(e.at)}" data-n="${esc(n)}" title="${u?"Change":"Save"} the LinkedIn profile URL">${u?"edit":"+ link"}</button></span>`}).join(""):`<span class="help">${esc((e.with||"").split(",")[0]||"No name logged")}</span>`;
     const role=(e.with||"").match(/\(([^)]+)\)/);
     return `<div class="pplr${up?" up":""}"><div class="ppld">${esc(ivDate(d))} <span class="chip ${up?"c-violet":""}">${up?"upcoming":"done"}</span>${role?` <span class="help">${esc(role[1])}</span>`:""}</div><div class="pplw">${who}</div>`
       +(e.notes?`<div class="ppln">${esc(e.notes)}</div>`:up?"":`<div class="ppln help">No notes yet. Add them in Interviews.</div>`)+`</div>`}).join("")+`</div>`}
@@ -2690,9 +2692,9 @@ function wireThreadTools(a){if(!a)return;const f=$("#dForm");
       <div class="srow"><button class="btn primary" id="sSaveImap">Save</button></div><div id="sgImapT"></div></div>
     <div class="card sgrp" id="sgSrc"><h3>Job sources</h3><div id="sgSrcT"></div></div>
     <div class="card sgrp" id="sgAuto"><h3>Automation</h3><div id="sgAutoT"></div></div>
-    <div class="card sgrp" id="sgAi"><h3>AI agents</h3><div id="sgAiT"></div><div class="help" style="margin-top:6px">How to point an agent at this tracker: see <b>AGENTS.md</b> in the repo${a.repo_url?` (<a href="${esc(a.repo_url.replace(/\/$/,""))}/blob/main/AGENTS.md" target="_blank" rel="noopener">open</a>)`:""}.</div></div>
-    <div class="card sgrp" id="sgData"><h3>Data</h3><div class="srow" style="margin-top:4px"><a class="btn xlsxlink" href="${esc(xlsxUrl())}" download>Export xlsx</a><a class="btn" id="sBackup" href="/api/backup" download>Download backup (zip)</a></div><div class="help" style="margin-top:6px">The backup holds your data folder (jobs, profile, prep kits, coaching library) but not passwords or fonts. To restore it, stop the app and unzip it into <code>data/</code>.</div><div id="sgCons"></div></div>
-    <div class="sfoot">${a.author?`Made by ${a.author_url?`<a href="${esc(/^https?:/.test(a.author_url)||!a.repo_url?a.author_url:a.repo_url.replace(/\/$/,"")+"/blob/main/"+a.author_url)}" target="_blank" rel="noopener">${esc(a.author)}</a>`:esc(a.author)}`:""}${a.version?` &middot; v${esc(a.version)}`:""}</div>`;
+    <div class="card sgrp" id="sgAi"><h3>AI agents</h3><div id="sgAiT"></div><div class="help" style="margin-top:6px">How to point an agent at this tracker: see <b>AGENTS.md</b> in the repo${a.repo_url?` (<a href="${safeUrl(a.repo_url.replace(/\/$/,""))}/blob/main/AGENTS.md" target="_blank" rel="noopener">open</a>)`:""}.</div></div>
+    <div class="card sgrp" id="sgData"><h3>Data</h3><div class="srow" style="margin-top:4px"><a class="btn xlsxlink" href="${safeUrl(xlsxUrl())}" download>Export xlsx</a><a class="btn" id="sBackup" href="/api/backup" download>Download backup (zip)</a></div><div class="help" style="margin-top:6px">The backup holds your data folder (jobs, profile, prep kits, coaching library) but not passwords or fonts. To restore it, stop the app and unzip it into <code>data/</code>.</div><div id="sgCons"></div></div>
+    <div class="sfoot">${a.author?`Made by ${a.author_url?`<a href="${safeUrl(/^https?:/.test(a.author_url)||!a.repo_url?a.author_url:a.repo_url.replace(/\/$/,"")+"/blob/main/"+a.author_url)}" target="_blank" rel="noopener">${esc(a.author)}</a>`:esc(a.author)}`:""}${a.version?` &middot; v${esc(a.version)}`:""}</div>`;
     $("#sgImapT").appendChild(featRow("imap_sweep"));
     $("#sgSrcT").append(featRow("ats_scan"),featRow("linkedin_fetch"));
     $("#sgAutoT").appendChild(featRow("autofill"));

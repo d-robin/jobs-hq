@@ -412,8 +412,21 @@ def load_companies():
         return {}
 
 
+URL_FIELDS = ("url", "apply_url", "portal_url")
+MAX_BODY = 16 * 1024 * 1024  # largest request body: a 10 MB resume upload, base64-encoded, fits
+
+
+def safe_url(u):
+    """Keep a link only when it is an http(s) URL; anything else (javascript:, data:, file:) is dropped."""
+    u = str(u or "").strip()
+    return u if re.match(r"^https?://[^\s]+$", u, re.I) else ""
+
+
 def clean(rec):
-    return {k: str(rec.get(k, "") or "").strip() for k in FIELDS}
+    out = {k: str(rec.get(k, "") or "").strip() for k in FIELDS}
+    for k in URL_FIELDS:
+        out[k] = safe_url(out[k])
+    return out
 
 
 # ---------- inbox (paste anything; AI curates later) ----------
@@ -568,8 +581,8 @@ def enrich(ids):
                     sal = re.sub(r"\s+", " ", p.get("salary", "").replace("Base pay range", "")).replace(".00", "").strip()
                     a.update(company=p.get("company") or "(unknown)", role=p.get("title", ""),
                              location=p.get("location", ""), comp=sal or "Not stated")
-                    if p.get("apply_url"):
-                        a["apply_url"] = p["apply_url"]
+                    if safe_url(p.get("apply_url")):
+                        a["apply_url"] = safe_url(p["apply_url"])
                     if p.get("closed") and a["status"] == "To apply":
                         a["status"] = "Posting closed"
                     a["variant"] = a["variant"] or suggest_variant(a["role"])
@@ -1040,9 +1053,28 @@ class H(BaseHTTPRequestHandler):
         self.send_bytes(json.dumps(obj, ensure_ascii=False, separators=(",", ":")).encode(),
                         "application/json; charset=utf-8", code)
 
+    def end_headers(self):
+        # every response: no MIME sniffing, no framing, no plugins, no referrer to outside sites
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Content-Security-Policy", "object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'")
+        self.send_header("Referrer-Policy", "no-referrer")
+        super().end_headers()
+
+    def body_too_big(self):
+        """True (and a 413 sent) when the declared body is over MAX_BODY or malformed."""
+        try:
+            n = int(self.headers.get("Content-Length") or 0)
+        except ValueError:
+            n = -1
+        if 0 <= n <= MAX_BODY:
+            return False
+        self.close_connection = True
+        self.send_json({"error": f"request body too large (max {MAX_BODY // (1024 * 1024)} MB)" if n > 0 else "bad Content-Length"}, 413 if n > 0 else 400)
+        return True
+
     def body(self):
         n = int(self.headers.get("Content-Length") or 0)
-        return json.loads(self.rfile.read(n) or b"{}")
+        return json.loads(self.rfile.read(min(n, MAX_BODY)) or b"{}")
 
     def send_file(self, path, download=False):
         ctype = mimetypes.guess_type(path)[0] or "application/octet-stream"
@@ -1251,6 +1283,8 @@ class H(BaseHTTPRequestHandler):
     def do_POST(self):
         if not self.origin_ok():
             return self.reject_origin()
+        if self.body_too_big():
+            return
         p = urllib.parse.urlparse(self.path).path
         r = self.onboarding("POST", p, "")
         if r:
@@ -1390,6 +1424,8 @@ class H(BaseHTTPRequestHandler):
     def do_PUT(self):
         if not self.origin_ok():
             return self.reject_origin()
+        if self.body_too_big():
+            return
         r = self.onboarding("PUT", urllib.parse.urlparse(self.path).path, "")
         if r:
             return self.send_json(*r)
@@ -1404,7 +1440,7 @@ class H(BaseHTTPRequestHandler):
                 if a["id"] == i:
                     for k in FIELDS:
                         if k in upd:
-                            a[k] = str(upd[k] or "").strip()
+                            a[k] = safe_url(upd[k]) if k in URL_FIELDS else str(upd[k] or "").strip()
                     if isinstance(upd.get("interviews"), list):  # edits from the Interviews tab (notes, removing a wrong entry)
                         def _people(v):  # {name: linkedin url} saved per round from the job panel
                             if not isinstance(v, dict):

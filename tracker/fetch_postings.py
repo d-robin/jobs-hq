@@ -66,7 +66,9 @@ def fetch(job_id):
     if m:
         u = html.unescape(m.group(1))
         q = re.search(r"url=([^&]+)", u)
-        d["apply_url"] = urllib.parse.unquote(q.group(1)) if q else u
+        u = urllib.parse.unquote(q.group(1)) if q else u
+        if re.match(r"^https?://", u, re.I):  # never keep a non-web link from a fetched page
+            d["apply_url"] = u
     return d
 
 
