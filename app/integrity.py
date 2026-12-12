@@ -25,7 +25,8 @@ RULES_VERSION = 1
 # ---------------------------------------------------------------------------------------------------------------
 MAX_HTML = 2 * 1024 * 1024        # characters
 MAX_TEXT = 200 * 1024
-FIELD_CAPS = {"notes": 2000, "response": 2000, "thread": 2000, "gaps": 2000, "requirements": 2000, "match_why": 2000}
+FIELD_CAPS = {"notes": 2000, "response": 2000, "thread": 2000, "gaps": 2000, "requirements": 2000, "match_why": 2000,
+              "skills": 2000}
 DEFAULT_FIELD_CAP = 300
 BUDGET_SECONDS = 15.0             # wall clock for one check; over it the verdict is status "error"
 MAX_BUCKET = 1_500_000            # characters kept aside per scanning bucket
@@ -1779,8 +1780,10 @@ def _decode(src, v):
     return src
 
 
-def _run(kind, src, name=None):
+def _run(kind, src, name=None, cap_override=None):
     cap = MAX_HTML if kind == "html" else (FIELD_CAPS.get(name, DEFAULT_FIELD_CAP) if kind == "field" else MAX_TEXT)
+    if cap_override:
+        cap = cap_override
     where = name if kind == "field" and name else "visible"
     v = _V(kind, 0, where, time.monotonic() + BUDGET_SECONDS)
     try:
@@ -1864,9 +1867,26 @@ def check_text(text):
     return _run("text", text)
 
 
-def check_field(name, value):
-    """Check a short field such as title, company, location or notes. Returns (cleaned_text, verdict)."""
-    return _run("field", value, str(name or ""))
+def check_field(name, value, cap=None):
+    """Check a short field such as title, company, location or notes. Returns (cleaned_text, verdict).
+    Longer than the field's cap, the value is cut and flagged (use cap= to check a longer piece in full)."""
+    return _run("field", value, str(name or ""), cap)
+
+
+def field_cap(name):
+    return FIELD_CAPS.get(name, DEFAULT_FIELD_CAP)
+
+
+def strip_invisible(text):
+    """The text with invisible and blank-looking characters removed and nothing else changed in length or content."""
+    v = _V("text", 0, "visible", time.monotonic() + BUDGET_SECONDS)
+    return _char_pass(str(text), v, False)
+
+
+def error_verdict(code, where="input"):
+    """A verdict with status error, for input the check refuses to handle (nothing is cut or changed by the caller)."""
+    v = _V("field", 0, where, time.monotonic() + BUDGET_SECONDS)
+    return v.verdict("", error=code)
 
 
 # ---------------------------------------------------------------------------------------------------------------

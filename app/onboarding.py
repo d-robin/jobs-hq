@@ -518,6 +518,7 @@ def demo_load(srv):
         n = 0
         for a in src.get("applications", []):
             a = dict(a, demo=True, id=db["next_id"])
+            srv.apply_integrity(a)      # demo jobs get a verdict like any other job
             db["next_id"] += 1
             db["applications"].append(a)
             n += 1

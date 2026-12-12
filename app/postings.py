@@ -20,9 +20,26 @@ KEY_RE = re.compile(r"^[\w-]+$")
 SHORT_FIELDS = ("title", "company", "location", "salary")
 URL_KEYS = ("url", "apply_url")
 CARRY_WHERE = ("hidden", "comment", "attribute", "invisible")   # places that cannot be found again in cleaned text
+# signals about what the first check removed or changed: the cleaned text can no longer show them, so a re-check keeps them
+CARRY_CODES = frozenset(("hidden_text", "hidden_link", "invisible_tamper", "invisible_noise", "smuggled_text", "unresolved_style",
+                         "external_styles", "closed_details", "decode_fallback", "truncated", "structure_forgery"))
+HTML_TAGS = frozenset("""a abbr address article aside b blockquote body br button caption center code dd details div dl dt em fieldset
+    figure font footer form h1 h2 h3 h4 h5 h6 head header hr html i iframe img input label li link main meta nav noscript ol option p pre
+    script section select small span strong style sub summary sup table tbody td template textarea th thead title tr u ul""".split())
 WITHHELD_MESSAGE = "withheld: needs the user's review in the app"
 LOCK = threading.RLock()
-_TAGS = re.compile(r"</?[A-Za-z][^<>]{0,200}>")
+_TAGS = re.compile(r"</?([A-Za-z][A-Za-z0-9]*)\b[^<>]{0,200}>")
+
+
+def _is_markup(text):
+    """Plain text only counts as markup when it holds several real HTML tags ("List<String>" or "<T>" do not)."""
+    n = 0
+    for m in _TAGS.finditer(text):
+        if m.group(1).lower() in HTML_TAGS:
+            n += 1
+            if n >= 3:
+                return True
+    return False
 
 
 def sha(text):
@@ -62,27 +79,64 @@ def _stable_text(orig, cleaned):
     return "\n".join(out)
 
 
+def _replace(val, cleaned, fv):
+    """Store the cleaned value when the check removed or flagged something, or capped a too-long value (its unscanned
+    tail must not stay). Never when the check itself failed: the original is kept and the status says error."""
+    if fv["status"] == "error" or cleaned == val:
+        return False
+    return fv["status"] not in ("ok", "info") or bool(fv["removed"]["invisible_chars"]) or fv["input"]["truncated"]
+
+
+CHUNK = 4000          # long user values are scanned in full, in overlapping pieces (a phrase on a boundary is still seen)
+OVERLAP = 200
+HARD_LIMIT = 256 * 1024
+
+
+def check_value(name, val):
+    """Check one value a USER wrote (a job's notes, company and so on). It is never shortened: a long value is scanned
+    in overlapping chunks, and only invisible characters may be removed from it. Over HARD_LIMIT it is left untouched
+    and the verdict is an error (so it counts as withheld until reviewed). Returns (value to store, verdict)."""
+    if len(val) <= integrity.field_cap(name):
+        t, v = integrity.check_field(name, val)
+        return (t if _replace(val, t, v) else val), v
+    if len(val) > HARD_LIMIT:
+        return val, integrity.error_verdict("too_long", name)
+    vs, i = [], 0
+    while True:
+        vs.append(integrity.check_field(name, val[i:i + CHUNK], cap=CHUNK + 16)[1])
+        if i + CHUNK >= len(val):
+            break
+        i += CHUNK - OVERLAP
+    merged = integrity.merge_verdicts(vs)
+    out = val
+    if merged["status"] != "error" and merged["removed"]["invisible_chars"]:
+        out = integrity.strip_invisible(val)
+    return out, merged
+
+
 def clean_record(rec, raw_html=None, prior=None, force_keep_review=False):
     """Check and clean one posting record in place. raw_html (when given) replaces the description and is checked as markup."""
     rec = dict(rec)
     desc_in = str(rec.get("description") or "")
+    # Stored text is already cleaned plain text: never parse it as markup again (an escaped "<div>" in it is just text).
+    stored = rec.get("cleaned") is True or bool(isinstance(prior, dict) and prior.get("text_sha256") == sha(desc_in))
     if raw_html is not None:
         cleaned, v = integrity.check_html(raw_html)
-    elif _TAGS.search(desc_in):
+    elif not stored and _is_markup(desc_in):
         cleaned, v = integrity.check_html(desc_in)
     else:
         cleaned, v = integrity.check_text(desc_in)
         if v["status"] != "error":
             cleaned = _stable_text(desc_in, cleaned)
     if v["status"] == "error":
-        cleaned = desc_in if raw_html is None else ""      # never wipe stored text because a check failed
+        cleaned = desc_in                                   # never wipe stored text because a check failed
     parts = [v]
     for k in SHORT_FIELDS:
         val = rec.get(k)
         if isinstance(val, str) and val:
             t, fv = integrity.check_field(k, val)
             parts.append(fv)
-            if t != val and not fv["input"]["truncated"] and (fv["status"] not in ("ok", "info") or fv["removed"]["invisible_chars"]):
+            if _replace(val, t, fv):
                 rec[k] = t
     crit = rec.get("criteria")
     if isinstance(crit, dict):
@@ -91,7 +145,7 @@ def clean_record(rec, raw_html=None, prior=None, force_keep_review=False):
             if isinstance(val, str) and val:
                 t, fv = integrity.check_field("criteria", val)
                 parts.append(fv)
-                if t != val and not fv["input"]["truncated"] and (fv["status"] not in ("ok", "info") or fv["removed"]["invisible_chars"]):
+                if _replace(val, t, fv):
                     val = t
             clean_crit[k] = val
         rec["criteria"] = clean_crit
@@ -103,7 +157,7 @@ def clean_record(rec, raw_html=None, prior=None, force_keep_review=False):
     merged = integrity.merge_verdicts(parts)
     merged["text_sha256"] = sha(cleaned)
     if prior and isinstance(prior, dict) and prior.get("text_sha256") == merged["text_sha256"]:
-        carried = [s for s in prior.get("signals", []) if s.get("where") in CARRY_WHERE]
+        carried = [s for s in prior.get("signals", []) if s.get("where") in CARRY_WHERE or s.get("code") in CARRY_CODES]
         if carried:
             merged = integrity.merge_verdicts([merged, {"signals": carried, "removed": {}}])
         old = prior.get("removed") or {}
@@ -111,6 +165,7 @@ def clean_record(rec, raw_html=None, prior=None, force_keep_review=False):
         if force_keep_review and prior.get("rules_version") == merged["rules_version"]:
             merged["reviewed_at"] = prior.get("reviewed_at", "")
     rec["description"] = cleaned
+    rec["cleaned"] = True          # the stored text is cleaned plain text
     rec["integrity"] = merged
     return rec
 
@@ -199,6 +254,11 @@ def public(rec, human=False):
         return dict(rec, integrity=strip_samples(rec.get("integrity")))
     keep = ("id", "url", "title", "company", "location", "fetched", "closed", "apply_url")
     out = {k: rec[k] for k in keep if k in rec}
+    flagged = {s.get("where") for s in (rec.get("integrity") or {}).get("signals", [])
+               if s.get("severity") in ("warn", "danger", "error")}
+    for k in ("title", "company", "location"):
+        if k in out and k in flagged:
+            out[k] = "withheld"
     out["integrity"] = strip_samples(rec.get("integrity"))
     out["withheld"] = WITHHELD_MESSAGE
     return out
@@ -226,6 +286,8 @@ def put(d, key, body):
             raw_html = body["html"]
         elif isinstance(body.get("text"), str):
             rec["description"] = body["text"]
+            rec.pop("cleaned", None)        # new text from outside: not known to be clean yet
+            prior = None
         rec.setdefault("fetched", datetime.datetime.now().strftime("%Y-%m-%d %H:%M"))
         rec["source"] = "api"
         rec = clean_record(rec, raw_html=raw_html, prior=prior)

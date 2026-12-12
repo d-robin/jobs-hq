@@ -70,6 +70,13 @@ td .sub{color:var(--muted);font-size:12px;margin-top:2px}
 .c-green{background:var(--green);color:var(--green-ink)}.c-amber{background:var(--amber);color:var(--amber-ink)}
 .c-red{background:var(--red);color:var(--red-ink)}.c-blue{background:var(--blue);color:var(--blue-ink)}
 .c-violet{background:var(--violet);color:var(--violet-ink)}
+.ichip{font-size:10.5px;padding:1px 7px;vertical-align:2px;font-weight:600;margin-left:3px;cursor:help}
+body.v2 #tbl td.c-role .co .chip.ichip{display:inline-block!important}
+.pcheck{border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:var(--soft)}
+.pcheck .pch{font-weight:600;margin-bottom:4px}.pcheck ul{margin:4px 0 6px 18px;padding:0}.pcheck li{margin:2px 0;font-size:13px}
+.pcheck pre.psmp{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:11.5px;white-space:pre-wrap;word-break:break-word;background:var(--panel);border:1px solid var(--line);border-radius:5px;padding:4px 6px;margin:2px 0 6px}
+.pcheck .pbtns{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}.pcheck .pwhy{margin-top:6px}
+.pnote{margin:0 0 6px}
 select.status{padding:3px 6px;font-size:12.5px;border-radius:999px;font-weight:500;border:0}
 .due{color:var(--red-ink);font-weight:600}
 .empty{padding:40px;text-align:center;color:var(--muted)}
@@ -1349,6 +1356,30 @@ async function copyText(t,btn){
   toast("Copied: "+t)}
 function wireCopy(root){root.querySelectorAll("[data-copy]").forEach(b=>b.onclick=e=>{e.stopPropagation();e.preventDefault();copyText(b.dataset.copy,b)})}
 const chip=(v,map)=>v?`<span class="chip ${map[v]||""}">${esc(v)}</span>`:"";
+// Posting check (see docs/dev/INTEGRITY.md): one plain sentence per signal code. All text from the check is set with textContent or esc().
+const INT_SENT={hidden_text:"Text a reader could not see on the page was removed.",hidden_link:"A link appears only in hidden content.",
+  invisible_tamper:"Invisible characters were hidden inside words.",invisible_noise:"Harmless invisible characters were removed.",
+  smuggled_text:"Text hidden in invisible characters was found and removed.",odd_codepoints:"Unusual or unassigned characters were found.",
+  ai_addressed:"Text speaks directly to an AI reader.",override:"Text tells an AI to ignore or replace its instructions.",
+  output_steering:"Text tries to dictate a score or an answer.",concealment:"Text asks an AI to hide something from you.",
+  exfil_action:"Text asks an AI to send data out or run something.",structure_forgery:"Text imitates the structure of an AI prompt.",
+  obfuscated:"Some wording was disguised with look-alike letters or spacing.",mixed_script:"Some words mix letters from different alphabets.",
+  unsafe_scheme:"A link uses something other than a normal web address.",link_mismatch:"A link shows one address but goes to another.",
+  markdown_image:"An image link that would load by itself.",data_url_shape:"A link looks built to carry data out.",odd_host:"A link points to an unusual address.",
+  encoded_blob:"A long block of encoded text.",unresolved_style:"Styling that could not be worked out was treated as hidden.",
+  external_styles:"The page uses stylesheets that were not evaluated.",closed_details:"Collapsed sections were kept.",
+  truncated:"The text was too long and was cut.",decode_fallback:"The text was not valid UTF-8 and was read with a fallback.",
+  language_not_covered:"The text is not mostly English, so the checks for text aimed at an AI do not cover it.",
+  too_long:"The value is too long to check, so it was left as it is and needs your review.",check_timeout:"The check ran out of time.",check_error:"The check failed."};
+const INT_SUM={danger:"Likely an attempt to steer an AI. AI agents do not get the text until you review it here.",
+  warn:"Read with care. AI agents get the cleaned text and see this flag.",info:"Minor clean-up only. Nothing to do.",
+  error:"The check could not finish. AI agents do not get the text until you review it here.",
+  unchecked:"Not checked yet. AI agents do not get the text until it is checked and you review it."};
+const INT_C={warn:"c-amber",danger:"c-red",error:"c-red",unchecked:"c-amber"};
+const intShow=st=>st==="warn"||st==="danger"||st==="error"||st==="unchecked";
+const intTip=(st,src,codes)=>INT_SUM[st]+(src==="posting"?" (the saved posting)":src==="job"?" (the job's own fields)":src==="paste"?" (this paste)":"")
+  +((codes||[]).slice(0,3).map(c=>INT_SENT[c]).filter(Boolean).map(x=>" "+x).join(""));
+const intChip=(st,src,codes)=>intShow(st)?`<span class="chip ichip ${INT_C[st]}" title="${esc(intTip(st,src,codes))}">Check: ${esc(st)}</span>`:"";
 const variantNames=()=>S.resumes.map(r=>r.name);
 
 // Stale-while-revalidate: paint instantly from the last copy this browser saw, then refresh.
@@ -1779,7 +1810,7 @@ function renderTable(){
   tb.innerHTML=shown.map(a=>{const due=a.follow_up&&a.follow_up<=today()&&!["REJECTED","Withdrawn"].includes(a.status);
     return `<tr data-id="${a.id}" draggable="true"${v2tt(a)} class="${cur&&cur.id===a.id?"sel":""}${MSEL.has(a.id)?" msel":""}">
     <td class="c-id"><span class="jid" data-jid="${a.id}" title="Job #${a.id}. Click to copy">#${a.id}</span></td>
-    <td class="role c-role"><div class="co"><span class="jid jid-m" data-jid="${a.id}">#${a.id}</span>${esc(a.company)} ${originChip(a)}${srcChip(a)} ${due&&v2on()?`<span class="v2due" title="Follow-up due ${esc(a.follow_up)}">${esc(a.follow_up)}</span>`:""}<span class="dt">${esc(a.discussed)}${a.follow_up?` \u00b7 <span class="${due?"due":""}">follow up ${esc(a.follow_up)}</span>`:""}</span></div><div class="sub">${esc(a.role)} ${trkChip(a)}${lvlChip(a)} ${kitChip(a)}</div>${domainOf(a)?`<div class="domain">${esc(domainOf(a))}</div>`:""}${coLine(a)}
+    <td class="role c-role"><div class="co"><span class="jid jid-m" data-jid="${a.id}">#${a.id}</span>${esc(a.company)} ${originChip(a)}${srcChip(a)}${intChip(a.integrity_status,a.integrity_source,(a.integrity||{}).codes)} ${due&&v2on()?`<span class="v2due" title="Follow-up due ${esc(a.follow_up)}">${esc(a.follow_up)}</span>`:""}<span class="dt">${esc(a.discussed)}${a.follow_up?` \u00b7 <span class="${due?"due":""}">follow up ${esc(a.follow_up)}</span>`:""}</span></div><div class="sub">${esc(a.role)} ${trkChip(a)}${lvlChip(a)} ${kitChip(a)}</div>${domainOf(a)?`<div class="domain">${esc(domainOf(a))}</div>`:""}${coLine(a)}
       ${a.url||a.apply_url||a.portal_url||(a.emails&&a.emails.length)||lastMsg(a)?`<div class="rowacts">${lastMsg(a)?`<span class="iconbtn mail" data-open="${a.id}" title="Open conversation">\u2709 ${a.thread_n??(a.thread||[]).length} \u00b7 ${esc((KIND[lastMsg(a).kind]||KIND.other)[0])} ${esc((lastMsg(a).date||"").slice(5,10))}</span>`:a.emails&&a.emails.length?`<a class="iconbtn mail" href="${safeUrl(a.emails[0].url)}" target="_blank" rel="noopener" data-stop title="${esc(a.emails.map(e=>e.date+"  "+e.label).join("\n"))}">\u2709 ${esc(a.emails[0].label)} \u2197</a>`:""}${a.url?`<a class="iconbtn" href="${safeUrl(a.url)}" target="_blank" rel="noopener" data-stop>Posting \u2197</a>`:""}${a.apply_url&&a.apply_url!==a.url?`<a class="iconbtn" href="${safeUrl(a.apply_url)}" target="_blank" rel="noopener" data-stop>Apply page \u2197</a>`:""}${a.portal_url?`<a class="iconbtn" href="${safeUrl(a.portal_url)}" target="_blank" rel="noopener" data-stop title="Candidate home: check your application status">Status portal \u2197</a>`:""}</div>`:""}</td>
     <td class="c-upd">${a.last_activity?`<div class="upd ${Date.now()-toDate(a.last_activity)<864e5?"fresh":""}" title="${esc(fmtT(a.last_activity))}"><b>${esc(relDay(a.last_activity))}</b><span>${esc(a.last_activity_label||"")}</span></div>`:""}</td>
     <td class="c-match">${matchCell(a)}</td>
@@ -1883,12 +1914,51 @@ function openDrawer(a){
     api("GET","/api/applications/"+a.id+"?view=human").then(full=>{if(cur&&cur.id===a.id){const bd=$("#drawer .bd"),y=bd.scrollTop;Object.assign(a,full);if($("#dForm").classList.contains("ro")){renderDrawer(a);bd.scrollTop=y}}}).catch(()=>{});
   }
 }
+function intRemovedNote(v){
+  if(!v)return"";const r=v.removed||{},parts=[],h=(v.signals||[]).filter(s=>s.code==="hidden_text").reduce((n,s)=>n+(s.count||1),0);
+  if(h)parts.push(h+" hidden passage"+(h===1?"":"s"));if(r.invisible_chars)parts.push(r.invisible_chars+" invisible character"+(r.invisible_chars===1?"":"s"));
+  if(r.comments)parts.push(r.comments+" comment"+(r.comments===1?"":"s"));
+  return parts.length?"Removed by the posting check: "+parts.join(", ")+".":""}
+async function postingCheck(a){
+  const box=document.querySelector("#dForm .pcheck");if(!box)return;
+  const key=a.posting_key||a.posting_id;let pv=null;
+  if(key){try{pv=(await api("GET","/api/posting/"+encodeURIComponent(key)+"?view=human")).integrity||null}catch(e){}}
+  const own=a.integrity||null,parts=[];
+  if(pv&&pv.status!=="ok")parts.push({name:"The saved posting",v:pv,kind:"posting"});
+  if(own&&own.status!=="ok")parts.push({name:"The job's own fields",v:own,kind:"job"});
+  if(!own&&a.integrity_status==="unchecked")parts.push({name:"The job's own fields",v:{status:"unchecked",codes:[]},kind:"job"});
+  if(!parts.length||!document.body.contains(box)){box.hidden=true;return}
+  box.hidden=false;box.textContent="";
+  const mk=(tag,txt,cls)=>{const e=document.createElement(tag);if(cls)e.className=cls;e.textContent=txt;return e};
+  box.appendChild(mk("div","Posting check","pch"));
+  let need={posting:false,job:false},anyway=false;
+  parts.forEach(pt=>{const v=pt.v,st=v.status;
+    const head=mk("div",pt.name+": ","help");const b=mk("span",st,"chip "+(INT_C[st]||""));head.appendChild(b);box.appendChild(head);
+    box.appendChild(mk("div",INT_SUM[st]||"","help"));
+    const ul=document.createElement("ul");
+    const sigs=v.signals||(v.codes||[]).map(c=>({code:c}));
+    sigs.forEach(s=>{const li=document.createElement("li");li.textContent=(INT_SENT[s.code]||s.code)+(s.count>1?` (${s.count} times)`:"")+(s.where&&s.where!=="visible"&&s.where!=="input"?` [${s.where}]`:"");ul.appendChild(li);
+      if(s.sample)ul.appendChild(mk("pre",s.sample,"psmp"))});
+    if(sigs.length)box.appendChild(ul);
+    const meta=[];if(v.rules_version)meta.push("rules v"+v.rules_version);if(v.checked_at)meta.push("checked "+fmtT(v.checked_at));
+    if(meta.length)box.appendChild(mk("div",meta.join(", "),"help"));
+    if(v.reviewed_at)box.appendChild(mk("div","Reviewed "+fmtT(v.reviewed_at),"help pwhy"));
+    else if(st==="warn"||st==="danger"||st==="error"){need[pt.kind]=true;if(st==="error")anyway=true}});
+  const row=mk("div","","pbtns");
+  const act=async fn=>{row.querySelectorAll("button").forEach(x=>x.disabled=true);
+    try{await fn();S=await api("GET","/api/state");const n=S.applications.find(x=>x.id===a.id);if(n){Object.assign(a,n);if(cur&&cur.id===a.id)Object.assign(cur,{integrity:n.integrity,integrity_status:n.integrity_status,integrity_source:n.integrity_source})}renderTable();postingCheck(a)}
+    catch(e){toast("Posting check: "+e.message);row.querySelectorAll("button").forEach(x=>x.disabled=false)}};
+  const again=mk("button","Check again","btn sm");again.type="button";
+  again.onclick=()=>act(()=>api("POST","/api/integrity/recheck",{posting:key||undefined,application:a.id}));row.appendChild(again);
+  if(need.posting||need.job){const ok=mk("button",anyway?"I've read it, allow AI use anyway":"I've read it, allow AI use","btn sm primary");ok.type="button";
+    ok.onclick=()=>act(async()=>{if(need.posting&&key)await api("POST","/api/posting/"+encodeURIComponent(key)+"/review",{});if(need.job)await api("POST","/api/applications/"+a.id+"/review",{})});row.appendChild(ok)}
+  box.appendChild(row)}
 function renderDrawer(a){
   $("#dForm").dataset.dirty="";
   cur=a?{...a}:{id:null,discussed:today(),status:"To apply"};
   $("#dTitle").textContent=a?`#${a.id} ${a.company}`:"New job";
   const rv=resumeFor(cur.variant);
-  $("#dForm").innerHTML=(a&&a.match!==undefined&&a.match!==""?`<div class="full scorebox"><div class="big" style="color:${mcolor(+a.match)}">${+a.match}</div><div><b>Match score</b><div class="help">${esc(a.match_why||"")}</div></div>
+  $("#dForm").innerHTML=(a?`<div class="full pcheck" hidden></div>`:"")+(a&&a.match!==undefined&&a.match!==""?`<div class="full scorebox"><div class="big" style="color:${mcolor(+a.match)}">${+a.match}</div><div><b>Match score</b><div class="help">${esc(a.match_why||"")}</div></div>
      ${rv?`<span style="flex:1"></span><button type="button" class="btn sm" data-copy="${esc(rv.pdf_abs)}">Copy ${esc(rv.name)} path</button>`:""}</div>`:"")
     +(a?`<div class="full"><label>Conversation${(a.thread||[]).length?` (${a.thread.length} email${a.thread.length===1?"":"s"})`:""}</label>${peopleHTML(a)}${(a.thread||[]).length>1?`<div class="thsearch"><input type="search" id="thQ" placeholder="Search these emails" autocomplete="off"><span class="help" id="thQn"></span></div>`:""}${threadHTML(a)}</div>`:"")
     +(a&&(a.answers||[]).length?`<div class="full"><details class="ansbox"><summary>Answers submitted (${a.answers.length})</summary>${a.answers.map(x=>`<div class="ans"><div class="aq"><b>${esc(x.q)}</b><span class="help"> ${esc(x.at||"")}</span> <button type="button" class="iconbtn" data-copy="${esc(x.a)}">Copy</button></div><div class="aa">${esc(x.a)}</div></div>`).join("")}</details></div>`:"")
@@ -1901,8 +1971,10 @@ function renderDrawer(a){
     +(a&&a.emails&&a.emails.length&&!(a.thread||[]).length?`<div class="full"><label>Emails</label><div class="emails">${a.emails.map(e=>`<a href="${safeUrl(e.url)}" target="_blank" rel="noopener"><span class="d">${esc(e.date)}</span>${esc(e.label)} \u2197</a>`).join("")}</div></div>`:"")
     +(a&&(a.posting_key||a.posting_id)?`<div class="full posting"><details id="pdet"><summary>Full posting (cached ${""})</summary><div class="desc">Loading...</div></details></div>`:"");
   wireCopy($("#dForm"));
+  if(a)postingCheck(a);
   const pd=$("#pdet");if(pd)pd.addEventListener("toggle",async()=>{if(!pd.open||pd.dataset.l)return;pd.dataset.l=1;
     try{const j=await api("GET","/api/posting/"+(a.posting_key||a.posting_id)+"?view=human");pd.querySelector("summary").textContent=`Full posting (fetched ${j.fetched})`;
+      const note=intRemovedNote(j.integrity);if(note){let n=pd.querySelector(".pnote");if(!n){n=document.createElement("div");n.className="help pnote";pd.insertBefore(n,pd.querySelector(".desc"))}n.textContent=note}
       pd.querySelector(".desc").textContent=[j.title+" | "+j.company,j.location,j.salary.replace(/\s+/g," "),j.applicants,"",j.description].filter(x=>x!==undefined).join("\n")}catch(e){pd.querySelector(".desc").textContent="Not cached."}});
   $("#dDel").style.display=a?"":"none";
   setEdit(!a); // existing jobs open read-only; a new job opens straight into the form
@@ -2389,13 +2461,13 @@ function helperLine(ib){const seen=ib.watcher_seen,age=seen?(Date.now()-toDate(s
    +(ib.run_requested_at?` \u00b7 run requested ${esc(relDay(ib.run_requested_at))}`:"")}
 $("#inbRun").onclick=async()=>{const r=await api("POST","/api/paste-inbox/run");toast("Asked the AI agent to curate the inbox.");loadInbox();
   let n=0;const t=setInterval(async()=>{n++;await loadInbox();if(n>45)clearInterval(t)},8000)};
-async function loadInbox(){loadSweep().catch(()=>{});const ib=await api("GET","/api/paste-inbox");if(featOn("ai_agents"))helperLine(ib);const items=ib.items||[];
+async function loadInbox(){loadSweep().catch(()=>{});const ib=await api("GET","/api/paste-inbox?view=human");if(featOn("ai_agents"))helperLine(ib);const items=ib.items||[];
   const byId=Object.fromEntries(S.applications.map(a=>[a.id,a]));
   $("#inbHist").innerHTML=items.length?`<table class="hist"><tr><th>When</th><th>New lines</th><th>Skipped (already in system)</th><th>Rows created</th><th>Curation</th></tr>`+
     items.map(it=>`<tr><td class="date">${esc(fmtT(it.added))}</td><td>${it.new_lines??"-"}${it.text?`<details><summary>show</summary><pre>${esc(it.text)}</pre></details>`:""}</td>
       <td>${it.skipped??0}${it.skipped_lines&&it.skipped_lines.length?`<details><summary>show</summary><pre>${esc(it.skipped_lines.join("\n"))}</pre></details>`:""}</td>
       <td>${(it.created_rows||[]).map(i=>byId[i]?esc(byId[i].company):"#"+i).join(", ")||"-"}</td>
-      <td>${it.status==="done"?`<span class="chip c-green">curated ${esc(it.curated||"")}</span>`:it.status==="nothing new"?`<span class="chip">nothing new</span>`:it.status==="processing"?`<span class="chip ochip o-ai">\u2726 AI working\u2026</span>`:`<span class="chip c-amber">queued for AI</span>`}</td></tr>`).join("")+`</table>`:"Nothing imported yet."}
+      <td>${it.status==="done"?`<span class="chip c-green">curated ${esc(it.curated||"")}</span>`:it.status==="nothing new"?`<span class="chip">nothing new</span>`:it.status==="processing"?`<span class="chip ochip o-ai">\u2726 AI working\u2026</span>`:`<span class="chip c-amber">queued for AI</span>`}${intChip(it.integrity?it.integrity.status:"unchecked","paste",it.integrity&&it.integrity.codes)}</td></tr>`).join("")+`</table>`:"Nothing imported yet."}
 $("#inbAdd").onclick=async()=>{const t=$("#inbText").value;if(!t.trim())return toast("Paste something first.");
   $("#inbAdd").disabled=true;
   try{const it=await api("POST","/api/paste-inbox",{text:t});$("#inbText").value="";

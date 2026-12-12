@@ -73,7 +73,7 @@ On error or timeout the function returns empty text and a verdict with status `e
 - **Samples are for the human only.** They must never be placed in a prompt or in default agent-facing output, which carries status, codes and counts.
 - `reviewed_at` is set only by a person, in the UI.
 
-Signal codes: `hidden_text`, `hidden_link`, `invisible_tamper`, `invisible_noise`, `smuggled_text`, `odd_codepoints`, `ai_addressed`, `override`, `output_steering`, `concealment`, `exfil_action`, `structure_forgery`, `obfuscated`, `mixed_script`, `unsafe_scheme`, `link_mismatch`, `markdown_image`, `data_url_shape`, `odd_host`, `encoded_blob`, `unresolved_style`, `external_styles`, `closed_details`, `truncated`, `decode_fallback`, `language_not_covered`, `check_timeout`, `check_error`.
+Signal codes: `hidden_text`, `hidden_link`, `invisible_tamper`, `invisible_noise`, `smuggled_text`, `odd_codepoints`, `ai_addressed`, `override`, `output_steering`, `concealment`, `exfil_action`, `structure_forgery`, `obfuscated`, `mixed_script`, `unsafe_scheme`, `link_mismatch`, `markdown_image`, `data_url_shape`, `odd_host`, `encoded_blob`, `unresolved_style`, `external_styles`, `closed_details`, `truncated`, `decode_fallback`, `too_long`, `language_not_covered`, `check_timeout`, `check_error`.
 
 ## Languages
 
@@ -100,5 +100,7 @@ Notes for contributors:
 
 - Prep kits cite `posting:<n>` (the n-th non-blank line). When a re-check of a stored posting makes a whole line vanish, the line is replaced by `[removed]` so later numbers stay the same.
 - A review is tied to the checked text's hash and the rules version. Changing either ends it.
+- Values a person wrote (a job's notes, company and so on) are never shortened. Long ones are scanned in full, in overlapping 4 KB pieces, and only invisible characters may be removed. A value over 256 KB is stored untouched with status `error` (`too_long`), so it is withheld until reviewed. Metadata fetched from outside (a posting's title, company, location) is capped and cleaned instead.
+- Checks that ended in `error` are tried again each time the server starts.
 - Verdict samples are for the app. The API strips them for agents (except `hq.py check --show-samples`).
 - When rules change and a stored posting is re-checked, only its cleaned text can be scanned again. Signals about removed hidden text, comments and attributes are carried forward from the first check.

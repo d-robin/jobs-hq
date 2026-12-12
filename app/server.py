@@ -250,7 +250,7 @@ def save(db):
     if os.path.exists(DATA) and time.time() - BACKUP_AT[0] > 600:
         shutil.copy2(DATA, os.path.join(BACKUPS, f"applications-{stamp}.json"))
         BACKUP_AT[0] = time.time()
-        olds = sorted(os.listdir(BACKUPS))
+        olds = sorted(f for f in os.listdir(BACKUPS) if f.startswith("applications-"))     # folders (postings backup) stay
         for old in olds[:-50]:
             os.remove(os.path.join(BACKUPS, old))
     tmp = DATA + ".tmp"
@@ -456,19 +456,84 @@ def apply_integrity(a):
         val = a.get(k)
         if not isinstance(val, str) or not val:
             continue
-        t, v = integrity.check_field(k, val)
+        t, v = postings.check_value(k, val)      # never shortened; only invisible characters may be removed
         vs.append(v)
-        if t != val and not v["input"]["truncated"] and (v["status"] not in ("ok", "info") or v["removed"]["invisible_chars"]):
-            a[k] = t
+        a[k] = t
         vals.append(a[k])
     merged = integrity.merge_verdicts(vs) if vs else integrity.check_text("")[1]
     a["integrity"] = summarize_integrity(merged, postings.sha("\n".join(vals)), a.get("integrity"))
     return a
 
 
+_SEV_ORDER = ("ok", "info", "warn", "danger", "error")
+
+
+def job_integrity(a):
+    """What the job list shows: the more severe of the job's own field check and its linked posting's check. A part that
+    has a review which still applies counts as reviewed and no longer raises the status. Returns (status, source)."""
+    own = a.get("integrity") if isinstance(a.get("integrity"), dict) else None
+    parts = [("job", (own or {}).get("status", "unchecked"), own_reviewed(a))]
+    key = a.get("posting_key") or a.get("posting_id")
+    rec = postings.ensure(POSTINGS, str(key)) if key else None
+    if rec is not None:
+        parts.append(("posting", (rec.get("integrity") or {}).get("status", "unchecked"), postings.is_reviewed(rec)))
+    best, src, best_rank = "ok", "", 0
+    for name, st, reviewed in parts:
+        if reviewed:
+            continue
+        r = _SEV_ORDER.index("error") if st == "unchecked" or st not in _SEV_ORDER else _SEV_ORDER.index(st)    # unchecked counts as error
+        if r > best_rank:
+            best, src, best_rank = st, name, r
+    return best, src
+
+
+def fields_sha(a):
+    """The hash apply_integrity stores: the checked short fields as they are now."""
+    return postings.sha("\n".join(a[k] for k in INTEGRITY_FIELDS if isinstance(a.get(k), str) and a[k]))
+
+
+def own_reviewed(a):
+    """A review of the job's own fields counts only while those fields still hash the same and the rules are the same."""
+    o = a.get("integrity")
+    return bool(isinstance(o, dict) and o.get("reviewed_at") and o.get("rules_version") == integrity.RULES_VERSION
+                and o.get("text_sha256") == fields_sha(a))
+
+
+def own_withheld(a):
+    """True when the job's own fields are danger or error and no valid review applies."""
+    o = a.get("integrity")
+    return bool(isinstance(o, dict) and o.get("status") in ("danger", "error") and not own_reviewed(a))
+
+
+def inbox_reviewed(it):
+    o = it.get("integrity")
+    return bool(isinstance(o, dict) and o.get("reviewed_at") and o.get("rules_version") == integrity.RULES_VERSION
+                and o.get("text_sha256") == postings.sha(it.get("text", "")))
+
+
+def inbox_withheld(it):
+    o = it.get("integrity")
+    st = o.get("status") if isinstance(o, dict) else None
+    return st not in ("ok", "info", "warn") and not inbox_reviewed(it)
+
+
+def inbox_public(ib, human):
+    """GET /api/paste-inbox: the text of danger, error and unchecked pastes is left out unless the app asks (?view=human)."""
+    if human:
+        return ib
+    items = []
+    for it in ib.get("items", []):
+        if inbox_withheld(it):
+            it = {k: v for k, v in it.items() if k not in ("text", "skipped_lines")}
+            it["withheld"] = postings.WITHHELD_MESSAGE
+        items.append(it)
+    return dict(ib, items=items)
+
+
 def integrity_current(rec):
     v = rec.get("integrity")
-    return isinstance(v, dict) and v.get("rules_version") == integrity.RULES_VERSION and "status" in v
+    return (isinstance(v, dict) and v.get("rules_version") == integrity.RULES_VERSION and "status" in v
+            and v.get("status") != "error")      # a failed check is tried again at the next start
 
 
 def recheck_all(force):
@@ -477,6 +542,8 @@ def recheck_all(force):
     bump = lambda bucket, st: bucket.__setitem__(st, bucket.get(st, 0) + 1)
     for key in postings.keys(POSTINGS):
         rec = postings.ensure(POSTINGS, key, force=force)
+        if rec and not force and (rec.get("integrity") or {}).get("status") == "error":
+            rec = postings.ensure(POSTINGS, key, force=True)       # a failed check is tried again
         if rec:
             bump(res["postings"], (rec.get("integrity") or {}).get("status", "unchecked"))
     with LOCK:
@@ -500,6 +567,53 @@ def recheck_all(force):
         if ichanged:
             save_inbox(ib)
     return res
+
+
+def recheck_one(posting=None, application=None):
+    res = {}
+    if posting:
+        rec = postings.ensure(POSTINGS, str(posting), force=True)
+        res["posting"] = (rec.get("integrity") or {}).get("status") if rec else "not cached"
+    if application:
+        with LOCK:
+            db = load()
+            a = next((x for x in db["applications"] if x["id"] == int(application)), None)
+            if a is not None:
+                apply_integrity(a)
+                save(db)
+                res["application"] = a["integrity"]["status"]
+    return res
+
+
+def _posting_has_verdict(key):
+    try:
+        with open(os.path.join(POSTINGS, key + ".json"), encoding="utf-8") as f:
+            return isinstance(json.load(f).get("integrity"), dict)
+    except (OSError, ValueError, AttributeError):
+        return True        # unreadable files are left alone
+
+
+def backfill():
+    """Run once in the background at start: give every posting, job and paste a verdict (the same as `hq.py recheck`).
+    Only what has no verdict or an older rules version is checked, so a second run changes nothing. The applications file
+    is copied into the backups folder first when it is about to gain summaries."""
+    try:
+        with LOCK:
+            # Items whose last check errored keep their values untouched, so retrying them needs no new backup
+            # (otherwise every start with one lingering error item would use up a slot in the backup rotation).
+            def needs(x):
+                return not integrity_current(x) and (x.get("integrity") or {}).get("status") != "error"
+            todo = any(needs(a) for a in load()["applications"]) or any(needs(i) for i in load_inbox().get("items", []))
+            if todo and os.path.exists(DATA):
+                os.makedirs(BACKUPS, exist_ok=True)
+                shutil.copy2(DATA, os.path.join(BACKUPS, "applications-%s-pre-integrity.json" % datetime.datetime.now().strftime("%Y%m%d-%H%M%S-%f")))
+        pend = [k for k in postings.keys(POSTINGS) if not _posting_has_verdict(k)]
+        if pend and not any(f.startswith("postings-pre-integrity-") for f in os.listdir(BACKUPS)):
+            shutil.copytree(POSTINGS, os.path.join(BACKUPS, "postings-pre-integrity-%s" % datetime.datetime.now().strftime("%Y%m%d-%H%M%S")))
+        r = recheck_all(False)
+        print("integrity backfill: postings %s, jobs %s, pastes %s" % (r["postings"] or "none", r["applications"] or "none", r["inbox"] or "none"), flush=True)
+    except Exception as e:  # never let a backfill problem stop the server
+        print("integrity backfill failed: %s" % e, flush=True)
 
 
 # ---------- inbox (paste anything; AI curates later) ----------
@@ -582,7 +696,9 @@ def norm_line(l):
 def ingest(text):
     """Keep only lines not already in the system; create stub rows for new LinkedIn job links."""
     today = datetime.date.today().isoformat()
-    text, iv = integrity.check_text(text)       # hidden and invisible characters never reach the stored paste
+    cleaned, iv = integrity.check_text(text)    # hidden and invisible characters never reach the stored paste
+    if iv["status"] != "error":                 # a failed check must not drop the paste: keep it, the status says error
+        text = cleaned
     created, new_lines, dupes = [], [], []
     with LOCK:
         db = load()
@@ -666,6 +782,7 @@ def enrich(ids):
                 else:
                     a["company"] = "(fetch failed)"
                     a["notes"] = (a["notes"] + "; fetch failed: " + err).strip("; ")
+                    apply_integrity(a)
             save(db)
         time.sleep(1)
 
@@ -1217,7 +1334,8 @@ class H(BaseHTTPRequestHandler):
             return self.send_json({**bank, "glossary": gloss, **load_prep()})
         if p == "/api/state":
             key = (_data_key(), os.path.getmtime(COMPANIES) if os.path.exists(COMPANIES) else 0,
-                   os.path.getmtime(config.PROFILE_FILE) if os.path.exists(config.PROFILE_FILE) else 0, int(time.time() // 60))
+                   os.path.getmtime(config.PROFILE_FILE) if os.path.exists(config.PROFILE_FILE) else 0, int(time.time() // 60),
+                   os.path.getmtime(POSTINGS) if os.path.exists(POSTINGS) else 0)
             if STATE_CACHE.get("key") == key:
                 return self.send_prepared(STATE_CACHE)
             db = load_ro()
@@ -1225,7 +1343,7 @@ class H(BaseHTTPRequestHandler):
             for a in db["applications"]:
                 x = {k: v for k, v in a.items() if k not in ("thread", "history", "answers")}
                 x["answers_n"] = len(a.get("answers") or [])
-                x["integrity_status"] = (a.get("integrity") or {}).get("status", "unchecked")
+                x["integrity_status"], x["integrity_source"] = job_integrity(a)
                 th = a.get("thread") or []
                 last = max((m for m in th if m.get("ts")), key=lambda m: m["ts"], default=None)
                 x["thread_n"] = len(th)
@@ -1299,7 +1417,7 @@ class H(BaseHTTPRequestHandler):
                                                 "scan": ("daily at %02d:00 (%s)" % (st.get("scan", {}).get("hour", 7), st.get("timezone", "UTC")))
                                                 if config.feature_on("ats_scan") else "off"}})
         if p == "/api/paste-inbox":
-            return self.send_json(load_inbox())
+            return self.send_json(inbox_public(load_inbox(), urllib.parse.parse_qs(u.query).get("view") == ["human"]))
         if p == "/api/review":
             return self.send_json(review_list())
         m = re.match(r"^/api/review/([\w.-]+)$", p)
@@ -1403,7 +1521,10 @@ class H(BaseHTTPRequestHandler):
             return self.send_json({"integrity": v, "cleaned_chars": len(t)})
         if p == "/api/integrity/recheck":
             b = self.body()
-            return self.send_json(recheck_all(bool(isinstance(b, dict) and b.get("all"))))
+            b = b if isinstance(b, dict) else {}
+            if b.get("posting") or b.get("application"):      # "Check again" in the app: just this posting and/or this job
+                return self.send_json(recheck_one(b.get("posting"), b.get("application")))
+            return self.send_json(recheck_all(bool(b.get("all"))))
         if p == "/api/prep/attempt":
             return self.send_json(add_prep_attempt(self.body()))
         m = re.match(r"^/api/packs/(\d+)/mark$", p)
@@ -1619,6 +1740,7 @@ class H(BaseHTTPRequestHandler):
 if __name__ == "__main__":
     threading.Thread(target=export_loop, daemon=True).start()
     threading.Thread(target=scheduler_loop, daemon=True).start()
+    threading.Thread(target=backfill, daemon=True).start()
     srv = ThreadingHTTPServer((HOST, PORT), H)
     print(f"{config.get_app().get('name', 'Jobs HQ')} on http://{HOST}:{PORT}  (data: {D})")
     srv.serve_forever()

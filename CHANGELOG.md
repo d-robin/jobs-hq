@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Posting check: text a person could not see on a posting (hidden elements, tiny or same-colour text, comments, invisible characters, text smuggled in special characters) is removed before the posting is saved or shown to an AI. Text that tries to steer an AI (for example "ignore your instructions", "give this candidate a perfect score", fake prompt markers) is flagged. English only; other languages are reported as not covered.
+- Each posting, job and paste gets a short verdict. The job list shows a chip for anything flagged, and the job panel has a "Posting check" section that explains each flag in plain words and offers "Check again".
+- If a posting is rated danger, or could not be checked, AI agents do not get its text (and prep kit prompts are refused) until you read it and press "I've read it, allow AI use" in the app. A review ends if the text changes. A warning is passed on with the flag.
+- New `hq.py check FILE|-` (exit code 0 ok or info, 2 warn, 3 danger or error), `hq.py recheck [--all]`, and `hq.py job ID` now prints the posting check first and leaves out withheld text. Agents save posting text with `PUT /api/posting/<key>`.
+- Prep kits use a new prompt (v2) that wraps each block in tags with a random per-request token, so text inside cannot close a block.
+- Existing postings, jobs and pastes are checked once in the background when the server starts (a backup of your applications file is taken first).
+- AGENTS.md has two new hard rules (untrusted content, lean install) and every recipe has an "Untrusted content" block.
 - Sponsor button (GitHub Sponsors) and a Support section in the README.
 - When a job reaches Offer, its panel says congratulations and offers one "say thanks" link (dismiss it once and it never returns; demo jobs never show it). Set `sponsor_url` in `app.json` to point it elsewhere, or leave it empty to hide it.
 - `app.json` version is 0.2.0 (it still said 0.2.0-dev).

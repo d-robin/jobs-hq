@@ -386,6 +386,8 @@ def get_prompt(srv, job):
     c = career()
     key = job.get("posting_key") or job.get("posting_id")
     rec = postings.ensure(srv.POSTINGS, str(key)) if key else None
+    if srv.own_withheld(job):
+        return {"error": "withheld: the job's own fields need the user's review in the app", "integrity": job.get("integrity")}, 409
     if rec is not None and postings.withheld(rec):
         return {"error": postings.WITHHELD_MESSAGE, "integrity": postings.strip_samples(rec.get("integrity"))}, 409
     posting = posting_lines(srv, job)
