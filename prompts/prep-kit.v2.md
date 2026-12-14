@@ -44,7 +44,7 @@ The output schema:
 5. **Never stretch a claim.** A requirement with no supporting claim is `gap`, with an empty `claim_ids`. Most postings ask for something I lack, so expect some gaps.
 6. **Source the company brief.** A fact from the posting cites `posting:<line>`. A fact from a web page cites a URL that appears in the job record, and no other URL. Anything from general knowledge gets source `none` and is shown to me as unverified, so keep those few and plainly factual.
 7. **Write 8 to 14 questions.** Mix the types `behavioral`, `technical`, `role` and `company`. Pick the ones this interviewer is most likely to ask.
-8. **Keep outlines as pointers.** Each `outline` bullet is a short pointer, not a script, and points to my own claims. List those claims in `claim_ids`. Where a question touches a gap, add one honest bullet on how to answer without the experience.
+8. **Put the answer in the outline itself.** Each `outline` bullet is a short, glanceable point I can say as it is, in the first person, built from my own claims. List those claims in `claim_ids`. Never answer with a reference to another part of the kit (for example "see the company brief"): write the point itself. Where only I can supply something (a personal reason, a preference), write `[YOUR CALL]` and what to fill in. Where a question touches a gap, add one honest bullet on how to answer without the experience.
 9. **Suggest reading only from the library.** Each `library_id` must be an id from the library list. If nothing fits, return an empty list.
 10. **Write 6 to 12 quiz questions.** Cover the technical topics of the role and the company facts that are sourced from the posting. Each is multiple choice with 4 options in `o`, the correct index or indices in `a` (counted from 0), a one-line reason in `x`, and `lv` from 1 (easy) to 3 (hard).
 
@@ -54,6 +54,7 @@ Fix or remove anything that fails:
 
 - Is every claim id a real achievement id from my career history?
 - Does every number in an outline appear character for character in a cited claim?
+- Does every outline carry its own answer, with no "see ..." reference to another part of the kit?
 - Does every `met` or `partial` row have a claim that supports it, and does every `gap` row have no claim ids?
 - Did you list the gaps honestly, without stretching a claim to cover one?
 - Does every brief item cite a real posting line, a URL from the job record, or `none`?

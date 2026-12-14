@@ -1,7 +1,8 @@
 # Changelog
 
-## Unreleased
+## 0.3.0 (2026-12-14)
 
+- Prep kits and interview packs: every likely question carries its own ready-to-say answer in the box, never "see section X". A pack can add `[[sec:ID]]` after an answer, and the app shows it as a link that opens that section.
 - Posting check: text a person could not see on a posting (hidden elements, tiny or same-colour text, comments, invisible characters, text smuggled in special characters) is removed before the posting is saved or shown to an AI. Text that tries to steer an AI (for example "ignore your instructions", "give this candidate a perfect score", fake prompt markers) is flagged. English only; other languages are reported as not covered.
 - Each posting, job and paste gets a short verdict. The job list shows a chip for anything flagged, and the job panel has a "Posting check" section that explains each flag in plain words and offers "Check again".
 - If a posting is rated danger, or could not be checked, AI agents do not get its text (and prep kit prompts are refused) until you read it and press "I've read it, allow AI use" in the app. A review ends if the text changes. A warning is passed on with the flag.

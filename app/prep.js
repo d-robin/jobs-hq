@@ -334,6 +334,9 @@ function secBody(x){return `${x.text?`<p>${gl(x.text)}</p>`:""}
     ${x.say?`<div class="pksay"><b>Say it like this</b><p>${esc(x.say)}</p></div>`:""}
     ${x.avoid?`<div class="pkavoid"><b>Don't</b><p>${esc(x.avoid)}</p></div>`:""}
     ${x.links?`<div class="pklinks">${x.links.map(l=>`<a href="${safeUrl(l.url)}" target="_blank" rel="noopener">${esc(l.label)} ↗</a>`).join("")}</div>`:""}`}
+// [[sec:ID]] in a pack section becomes a link that opens that section (the id is limited to word characters, so it is safe in HTML)
+function secRefs(p,h){return h.replace(/\[\[sec:([\w-]+)\]\]/g,(m,id)=>{const t=(p.sections||[]).find(y=>y.id===id);
+  return t?`<a href="#" class="pkref" data-ref="${id}">${esc(t.h)} \u2192</a>`:""})}
 // short cells read fine as a table; long prose cells (the "filters" or "gaps" style) read better as one card per row
 function secTable(t){const long=t.rows.some(rw=>rw.slice(1).some(c=>String(c).length>60));
   if(!long)return `<div class="prtab"><table><thead><tr>${t.cols.map(c=>`<th>${esc(c)}</th>`).join("")}</tr></thead><tbody>${t.rows.map(rw=>`<tr>${rw.map((c,i)=>i?`<td>${gl(c)}</td>`:`<th scope="row">${gl(c)}</th>`).join("")}</tr>`).join("")}</tbody></table></div>`;
@@ -376,13 +379,14 @@ async function setMark(job,sid,mark,on){try{const r=await api("POST",`/api/packs
 function packRead(job,sid,revOnly){const p=packOf(job),L=revOnly?p.sections.filter(x=>pmark(job,x.id).revisit):p.sections,i=L.findIndex(x=>x.id===sid),x=L[i];if(!x)return packView(job);
   const m=pmark(job,sid),qn=(P.tracks.find(t=>t.id==="pk"+job).questions||[]).filter(q=>q.s===sid).length;
   pe("#prepStage").innerHTML=`<div class="pnav"><button class="btn sm" id="pBack">← ${esc(p.title)}</button><span class="help">${revOnly?"🔖 Revisit ":"Section "}${i+1} of ${L.length}${x.group?" · "+esc(x.group):""} · ${x.minutes||2} min</span><span class="help pkkeys">keys: → next · ← back · R revisit · Esc pack</span></div>
-  <div class="pread pkwrap"><div class="pbar pkprog" title="${packStats(p).rd} of ${p.sections.length} read"><i style="width:${pct(packStats(p).rd,p.sections.length)}%"></i></div><section class="card prsec pkread"><h2>${esc(x.h)}</h2>${secBody(x)}</section></div>
+  <div class="pread pkwrap"><div class="pbar pkprog" title="${packStats(p).rd} of ${p.sections.length} read"><i style="width:${pct(packStats(p).rd,p.sections.length)}%"></i></div><section class="card prsec pkread"><h2>${esc(x.h)}</h2>${secRefs(p,secBody(x))}</section></div>
   <div class="pnav pkbar pkwrap">${i>0?`<button class="btn" id="pkPrev">←<span class="lg"> Previous</span></button>`:""}
     <button class="btn ${m.revisit?"c-amber":""}" id="pkFlag" aria-pressed="${!!m.revisit}">${m.revisit?"🔖 Flagged<span class=\"lg\"> to revisit</span>":"🔖 <span class=\"lg\">Revisit </span>later"}</button>
     <span style="flex:1"></span>${qn?`<button class="btn sm" id="pkQ">Quiz<span class="lg"> this section</span> (${qn})</button>`:""}
     ${m.read?`<button class="btn" id="pkUnread" title="Read ${esc(m.read)}">✓<span class="lg"> Read ·</span> undo</button>`:""}
     <button class="btn primary" id="pkDone">${m.read?(i+1<L.length?"Next →":"Back to pack"):i+1<L.length?"Mark read & next →":"Mark read & finish"}</button></div>`;
   const go=d=>{const y=L[i+d];y?packRead(job,y.id,revOnly):packView(job)};
+  document.querySelectorAll("#v-prep .pkref").forEach(a=>a.onclick=e=>{e.preventDefault();packRead(job,a.dataset.ref)});
   pe("#pBack").onclick=()=>packView(job);const pv=pe("#pkPrev");if(pv)pv.onclick=()=>go(-1);
   pe("#pkFlag").onclick=async()=>{await setMark(job,sid,"revisit",!m.revisit);packRead(job,sid,revOnly&&!m.revisit?false:revOnly)};
   const un=pe("#pkUnread");if(un)un.onclick=async()=>{await setMark(job,sid,"read",false);packRead(job,sid,revOnly)};
